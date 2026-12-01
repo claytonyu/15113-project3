@@ -1,3 +1,5 @@
+Claude Haiku 5.5
+
 I want to make a web game that does spaced-repetition. what possible ideas are there?
 
 ---
