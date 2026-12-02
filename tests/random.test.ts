@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { shuffle } from '../src/logic/random.js';
+import { shuffle } from '../src/logic/random.ts';
 
 test('shuffle returns a permutation and does not change the input', () => {
   const input = [1, 2, 3, 4, 5];

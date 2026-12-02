@@ -1,4 +1,4 @@
-/* Placeholder styling for the step 1 quiz. --min-tap is set from config.js. */
+/* Placeholder styling for the step 1 quiz. --min-tap is set from config.ts. */
 body {
   margin: 0;
   font-family: system-ui, sans-serif;

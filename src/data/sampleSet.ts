@@ -4,7 +4,9 @@
  * because the answers are short and all of the same kind, which keeps
  * distractors plausible and will work for typed answers later.
  */
-export const SAMPLE_SET = {
+import type { QuestionSet } from '../model/question.ts';
+
+export const SAMPLE_SET: QuestionSet = {
   id: 'sample-capitals',
   name: 'Sample: World Capitals (placeholder)',
   questions: [

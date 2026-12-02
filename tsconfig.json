@@ -1,0 +1,21 @@
+{
+  // Type checking only. Vite compiles for the browser and Node strips types for tests.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "strict": true,
+    "noEmit": true,
+    // Imports use the real ".ts" extension so Node can run the files directly.
+    "allowImportingTsExtensions": true,
+    // Rejects enum, namespace, and parameter properties, which Node cannot strip.
+    "erasableSyntaxOnly": true,
+    // Forces "import type" for type-only imports, which Node also requires.
+    "verbatimModuleSyntax": true,
+    "noUncheckedIndexedAccess": true,
+    "skipLibCheck": true
+  },
+  "include": ["src", "tests"]
+}

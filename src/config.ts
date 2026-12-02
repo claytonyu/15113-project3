@@ -3,6 +3,13 @@
  * Game code imports from here and never hard-codes these values.
  * "Proposed" values in the spec are starting guesses meant to be tweaked.
  */
+import type {
+  ArmorDefinition,
+  EnemyDefinition,
+  EnemyTier,
+  PowerupDefinition,
+  WeaponDefinition,
+} from './model/gameObjects.ts';
 
 // Run structure
 export const BOSS_FLOOR_INTERVAL = 10;
@@ -37,7 +44,7 @@ export const FLOOR_CLEAR_HEAL = 2;
 export const DEPTH_DAMAGE_STEP = 3;
 export const DOUBLE_DOWN_ROLLS = 2;
 export const DOUBLE_DOWN_WRONG_MULTIPLIER = 2;
-export const DOUBLE_DOWN_MIN_ENEMY_TIER = 'medium';
+export const DOUBLE_DOWN_MIN_ENEMY_TIER: EnemyTier = 'medium';
 export const DOUBLE_DOWN_KEY = 'q';
 export const BOSS_POWERUP_REWARD_COUNT = 1;
 export const CHESTS_PER_FLOOR_MIN = 1;
@@ -56,16 +63,16 @@ export const ENEMY_DEFINITIONS = {
   medium_b: { id: 'medium_b', name: 'Medium enemy B', tier: 'medium', hits: 3, baseDamage: 1, sprite: 'placeholder' },
   large: { id: 'large', name: 'Large enemy', tier: 'large', hits: 4, baseDamage: 2, sprite: 'placeholder' },
   boss: { id: 'boss', name: 'Boss', tier: 'boss', hits: 8, baseDamage: 2, sprite: 'placeholder' },
-};
+} satisfies Record<string, EnemyDefinition>;
 
 export const WEAPON_DEFINITIONS = {
   starter_sword: { id: 'starter_sword', name: 'Starter sword', damage: 1, missChance: 0.10, doubleChance: 0.05 },
-};
+} satisfies Record<string, WeaponDefinition>;
 
 export const ARMOR_DEFINITIONS = {
   none: { id: 'none', name: 'No armor', dodgeChance: 0.0 },
-};
+} satisfies Record<string, ArmorDefinition>;
 
 export const POWERUP_DEFINITIONS = {
   double_down: { id: 'double_down', name: 'Double-down' },
-};
+} satisfies Record<string, PowerupDefinition>;

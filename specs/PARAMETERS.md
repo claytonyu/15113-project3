@@ -11,7 +11,7 @@ Contents (read only the groups you need):
 - Review run and statistics
 
 ## Tunable Parameters
-Every number or choice below is a named parameter. In the code they live together in one config file (for example `config.js`), with no values hard-coded elsewhere, so they can be tweaked by hand. The rest of this spec refers to them by name.
+Every number or choice below is a named parameter. In the code they live together in one config file (`src/config.ts`), with no values hard-coded elsewhere, so they can be tweaked by hand. The rest of this spec refers to them by name.
 
 "You" means you specified the value. "Proposed" means I picked a starting value that you have not confirmed.
 

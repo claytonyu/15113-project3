@@ -1,22 +1,23 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ENEMY_TIERS, isTierAtLeast, Enemy, Weapon, Armor, Powerup } from '../src/model/gameObjects.js';
+import { ENEMY_TIERS, isTierAtLeast, Enemy, Weapon, Armor, Powerup } from '../src/model/gameObjects.ts';
+import type { EnemyDefinition, WeaponDefinition, ArmorDefinition } from '../src/model/gameObjects.ts';
 import {
   ENEMY_DEFINITIONS,
   WEAPON_DEFINITIONS,
   ARMOR_DEFINITIONS,
   POWERUP_DEFINITIONS,
   DOUBLE_DOWN_MIN_ENEMY_TIER,
-} from '../src/config.js';
+} from '../src/config.ts';
 
 test('tiers are ordered small < medium < large < boss', () => {
   assert.deepEqual(ENEMY_TIERS, ['small', 'medium', 'large', 'boss']);
 });
 
 test('isTierAtLeast compares tier order', () => {
-  for (let i = 0; i < ENEMY_TIERS.length; i++) {
-    for (let j = 0; j < ENEMY_TIERS.length; j++) {
-      assert.equal(isTierAtLeast(ENEMY_TIERS[i], ENEMY_TIERS[j]), i >= j, `${ENEMY_TIERS[i]} vs ${ENEMY_TIERS[j]}`);
+  for (const [i, tier] of ENEMY_TIERS.entries()) {
+    for (const [j, minTier] of ENEMY_TIERS.entries()) {
+      assert.equal(isTierAtLeast(tier, minTier), i >= j, `${tier} vs ${minTier}`);
     }
   }
 });
@@ -28,10 +29,10 @@ test('double-down minimum tier admits medium and larger only', () => {
 });
 
 test('Enemy copies every definition property and starts with full hits', () => {
-  for (const def of Object.values(ENEMY_DEFINITIONS)) {
+  for (const def of Object.values<EnemyDefinition>(ENEMY_DEFINITIONS)) {
     const enemy = new Enemy(def);
-    for (const [key, value] of Object.entries(def)) {
-      assert.equal(enemy[key], value, `${def.id}.${key}`);
+    for (const key of Object.keys(def) as (keyof EnemyDefinition)[]) {
+      assert.equal(enemy[key], def[key], `${def.id}.${key}`);
     }
     assert.equal(enemy.hitsRemaining, def.hits);
   }
@@ -49,10 +50,10 @@ test('Enemy instances track hits remaining independently', () => {
 });
 
 test('Weapon copies definition properties', () => {
-  for (const def of Object.values(WEAPON_DEFINITIONS)) {
+  for (const def of Object.values<WeaponDefinition>(WEAPON_DEFINITIONS)) {
     const weapon = new Weapon(def);
-    for (const [key, value] of Object.entries(def)) {
-      assert.equal(weapon[key], value, `${def.id}.${key}`);
+    for (const key of Object.keys(def) as (keyof WeaponDefinition)[]) {
+      assert.equal(weapon[key], def[key], `${def.id}.${key}`);
     }
   }
 });
@@ -68,10 +69,10 @@ test('two weapons of the same kind can carry different values', () => {
 });
 
 test('Armor copies definition properties', () => {
-  for (const def of Object.values(ARMOR_DEFINITIONS)) {
+  for (const def of Object.values<ArmorDefinition>(ARMOR_DEFINITIONS)) {
     const armor = new Armor(def);
-    for (const [key, value] of Object.entries(def)) {
-      assert.equal(armor[key], value, `${def.id}.${key}`);
+    for (const key of Object.keys(def) as (keyof ArmorDefinition)[]) {
+      assert.equal(armor[key], def[key], `${def.id}.${key}`);
     }
   }
 });
