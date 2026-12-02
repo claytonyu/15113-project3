@@ -10,12 +10,13 @@ Contents:
 - UI and Game Feel
 
 ## Core Game Loop
-- The player encounters a series of small floors, which could take anywhere from 3-5 questions each to clear (`FLOOR_QUESTIONS_MIN` to `FLOOR_QUESTIONS_MAX`).
+- The player encounters a series of small floors. `FLOOR_QUESTIONS_MIN` to `FLOOR_QUESTIONS_MAX` is a loose average target for questions to clear an early floor, not a strict bound. Question counts may grow with floor difficulty, subject to a reasonable cap to be chosen during implementation. Boss floors can exceed the early-floor target.
 - Two main modes: study sprint and endless.
   - Study sprint: Something like 5-10 floors per "run" (`SPRINT_FLOORS`). Total of 15 minutes per run (`RUN_TARGET_MINUTES`)
     - This is a limited-floor challenge. The dungeon is random: not preset, not seeded, not shared between players.
     - Questions come from a chosen question set.
   - Endless: Endless levels. A boss appears every `BOSS_FLOOR_INTERVAL` floors.
+  - In either mode, the player can voluntarily end the run at any point. Running out of health also ends the run, including in endless mode.
 - All questions (encountering monster, exiting level, unlocking door) will bring up a question, and are strictly turn-based.
 - IMPORTANT: There should be other fun elements (armor/weaspons system, powerups, nonlinearity, risk-reward, "push your luck" (go another level)) that make it fun.
   - v1 focus: nonlinear maps and risk-reward. The rest comes later.
@@ -23,10 +24,10 @@ Contents:
   - The review ends when every missed question has been answered correctly `REVIEW_CORRECT_NEEDED` times. This gives a sense of completion.
   - There is no penalty for not completing it. The player can leave at any time.
   - Missed questions that are answered wrong during the review come back until the threshold is met.
-- What persists: user upgrades (deferred, see Later Additions in `SPEC.md`).
+- Game-related run state is saved at every floor transition; progress within the current floor is not restored. Learning statistics are saved whenever they change. Persistent user upgrades are deferred (see Later Additions in `SPEC.md`).
 - Proposed (until procedural floors): a study sprint plays the hand-made normal floors in order, repeating as needed, then a random boss floor last.
 - Proposed: correct answers at doors and exits also give XP and add to the streak; wrong ones reset the streak.
-- Proposed: the run summary shows won or lost, floors cleared, questions answered, correct answers, accuracy, and level reached.
+- Proposed: the run summary shows whether the run was won, lost, or ended voluntarily, floors cleared, questions answered, correct answers, accuracy, and level reached.
 
 ## Level Layout
 - 2D-grid dungeon. Each floor should not be just rectangular.
@@ -41,11 +42,12 @@ Contents:
     - They are a different color from other enemies, and defeating one heals `REVIEW_ENEMY_HEAL` HP.
     - They do not appear if no question in the set has been answered wrong yet.
   - Heals never raise HP above max HP. HP can be a half value (for example 7.5).
-- Level layout should not be completely linear. Floors include optional rooms (`OPTIONAL_ROOMS_MIN` to `OPTIONAL_ROOMS_MAX`).
+- Level layout should not be completely linear. Prefer distinct rooms connected by corridors, while allowing a mixture of layouts. Each floor has one or two main routes and includes optional rooms and side branches. Existing fixed room-design choices may be replaced with probabilistic generation.
+  - `OPTIONAL_ROOMS_MIN` to `OPTIONAL_ROOMS_MAX` are proposed starting values for the number of optional rooms.
   - Chests (`CHESTS_PER_FLOOR_MIN` to `CHESTS_PER_FLOOR_MAX` per floor) are placed on non-linear paths, such as optional rooms and side branches. They are never on the direct route from the entrance to the exit. A chest gives a powerup. Whether opening a chest requires answering a question is not decided.
   - Defeating a boss drops `BOSS_POWERUP_REWARD_COUNT` powerup(s).
 - Procedurally generated levels (random, no shared seed).
-- At the end of every run should be a large room with a boss. In endless mode, the boss appears every `BOSS_FLOOR_INTERVAL` floors.
+- The final floor of a completed study sprint has a large room with a boss. In endless mode, a boss appears every `BOSS_FLOOR_INTERVAL` floors. A run may also end earlier through death or voluntary termination.
 - Movement details (Proposed):
   - A tap moves one step toward the tapped tile, along the axis with the larger distance (horizontal on a tie). Tapping the player's own tile does nothing.
   - Enemies, locked doors, and the exit block the step: the player stays in place and the interaction starts. An unlocked door stays open, and a defeated enemy leaves the map.

@@ -21,7 +21,7 @@ export const FLOOR_WIDTH_TILES = 24;
 export const FLOOR_HEIGHT_TILES = 16;
 export const OPTIONAL_ROOMS_MIN = 1;
 export const OPTIONAL_ROOMS_MAX = 2;
-export const MIN_TAP_TARGET_PX = 44;
+export const MIN_TAP_TARGET_PX = 64;
 
 // Questions and grading
 export const CORRECT_TO_TYPED = 2;

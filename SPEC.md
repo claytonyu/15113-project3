@@ -17,7 +17,7 @@ I'm making a spaced-repetition game to help students study. It should be a 2D ti
 - No backend for now, but this may be added only for a database & using in-game generative AI API calls later in development.
 - This game should support BOTH desktop and mobile browsers.
 - Storage: localStorage, for now.
-- Run state is saved per floor (progress within a floor is not restored).
+- In both modes, game-related run state is saved at every floor transition; progress within a floor is not restored. Learning statistics are saved whenever they change, including during a floor. Saving is implemented in step 7.
 
 ## Spec Files
 This spec is split by purpose. Read this file first, then only the files and sections your task needs (the Checklist below lists them per step).
@@ -52,7 +52,7 @@ Each step lists what to read. Everything else can be skipped. Files are in `spec
    - Read: `GAMEPLAY.md` > Combat and Powerups (skip double-down), Game Object Model; `PARAMETERS.md` > Player, Combat, Enemy and equipment definitions.
 4. **Grid, movement, and main game loop:** hand-made floors with keyboard and tap input, stationary enemies, doors, and an exit locked until the main enemies are defeated. Chain floors with carried-over HP, game over and run summary, and study sprint mode with a boss at the end.
    - Read: `GAMEPLAY.md` > Core Game Loop, Level Layout; `LEARNING.md` > Flashcards and Answering (triggers and blocking); `PARAMETERS.md` > Run structure, Player.
-5. **Procedural floors and endless mode:** non-rectangular layouts with optional rooms, side branches, and a reachable exit. Endless mode with a boss every `BOSS_FLOOR_INTERVAL` floors.
+5. **Procedural floors and endless mode:** non-rectangular layouts with rooms, corridors, optional rooms, side branches, and a reachable exit. Endless mode with a boss every `BOSS_FLOOR_INTERVAL` floors. Allow the player to end either mode voluntarily at any point.
    - Read: `GAMEPLAY.md` > Core Game Loop, Level Layout; `PARAMETERS.md` > Run structure.
 6. **Chests, powerups, and review run:** chests on non-linear paths, boss drops, the double-down and healing potion powerups, optional-enemy heals, review enemies that ask the most missed cards, and the optional review run after losing.
    - Read: `GAMEPLAY.md` > Core Game Loop (lose condition), Level Layout (chests, optional enemies), Combat and Powerups (powerups, double-down, streak shield); `LEARNING.md` > Statistics (most missed cards); `PARAMETERS.md` > Combat, Review run and statistics.
@@ -71,6 +71,7 @@ Each step gets its own tests (see Testing). After step 8, items from Later Addit
 ## Later Additions
 - Dying should cost the player something (not decided what).
 - Persistent user upgrades, and the currency that pays for them.
+- Shops, potentially selling powerups or other items, when currency is added.
 - Custom question set input by the user.
 - Remaining fun elements: armor/weapon variety, more powerups, push-your-luck.
 - Half-grades produced by the game (for example, partial credit on typed answers).

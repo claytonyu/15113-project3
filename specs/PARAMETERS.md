@@ -21,7 +21,7 @@ Every number or choice below is a named parameter. In the code they live togethe
 | `BOSS_FLOOR_INTERVAL` | 10 | You | Endless mode: a boss floor every this many floors |
 | `SPRINT_FLOORS` | 7 | Proposed | Floors in a study sprint (you said roughly 5-10) |
 | `RUN_TARGET_MINUTES` | 15 | You | Target length of a study sprint run |
-| `FLOOR_QUESTIONS_MIN` / `FLOOR_QUESTIONS_MAX` | 3 / 5 | You | Approximate questions needed to clear a floor. There should be more available (due to nonlinearity) |
+| `FLOOR_QUESTIONS_MIN` / `FLOOR_QUESTIONS_MAX` | 3 / 5 | You | Loose average target for questions needed to clear an early floor, not strict bounds. More questions are available on optional paths; harder and boss floors may exceed this target. Choose a reasonable cap for growth during implementation. |
 | `FLOOR_WIDTH_TILES` / `FLOOR_HEIGHT_TILES` | 24 / 16 | Proposed | Floor size bound, small enough to mostly fit on desktop |
 | `OPTIONAL_ROOMS_MIN` / `OPTIONAL_ROOMS_MAX` | 1 / 2 | Proposed | Optional rooms per floor |
 | `MIN_TAP_TARGET_PX` | 44 | Proposed | Smallest tile size on mobile, for accurate taps |
