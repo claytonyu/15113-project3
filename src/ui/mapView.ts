@@ -1,13 +1,13 @@
 /**
  * Draws a floor as a grid of DOM tiles with placeholder colors, and reports
  * tile taps. It only displays a `Floor`; the caller moves the player with
- * src/logic/movement.ts and calls `render` again. The camera keeps the player
+ * src/gameplay/movement.ts and calls `render` again. The camera keeps the player
  * in view and lets the left edge scroll clear of the powerup buttons, which
  * the caller puts in `powerupSlot` (GAMEPLAY.md > Combat and Powerups).
  */
 import { MIN_TAP_TARGET_PX } from '../config.ts';
-import { cameraOffset } from '../logic/camera.ts';
-import { isFloorClear } from '../logic/movement.ts';
+import { cameraOffset } from './camera.ts';
+import { isFloorClear } from '../gameplay/movement.ts';
 import { samePosition, type Floor, type Position } from '../model/floor.ts';
 import './mapView.css';
 

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Player } from '../src/logic/player.ts';
+import { Player } from '../src/gameplay/player.ts';
 import { Armor, Weapon } from '../src/model/gameObjects.ts';
 import {
   ARMOR_DEFINITIONS,

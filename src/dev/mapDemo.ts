@@ -4,8 +4,8 @@
  * door unlocks it at once, so every floor can be walked end to end.
  */
 import { BOSS_FLOORS, ENEMY_LEGEND, NORMAL_FLOORS } from '../data/floors.ts';
-import { keyToDirection, tapToDirection } from '../logic/input.ts';
-import { defeatEnemy, movePlayer, unlockDoor } from '../logic/movement.ts';
+import { keyToDirection, tapToDirection } from '../gameplay/input.ts';
+import { defeatEnemy, movePlayer, unlockDoor } from '../gameplay/movement.ts';
 import { parseFloor, type Direction, type Floor } from '../model/floor.ts';
 import { MapView } from '../ui/mapView.ts';
 

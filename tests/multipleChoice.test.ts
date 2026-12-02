@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MC_OPTION_COUNT } from '../src/config.ts';
-import { normalizeAnswer, buildOptions, isCorrectChoice } from '../src/logic/multipleChoice.ts';
-import type { McOption } from '../src/logic/multipleChoice.ts';
-import type { Rng } from '../src/logic/random.ts';
+import { normalizeAnswer, buildOptions, isCorrectChoice } from '../src/learning/multipleChoice.ts';
+import type { McOption } from '../src/learning/multipleChoice.ts';
+import type { Rng } from '../src/shared/random.ts';
 import type { Question, QuestionSet } from '../src/model/question.ts';
 import { SAMPLE_SET } from '../src/data/sampleSet.ts';
 

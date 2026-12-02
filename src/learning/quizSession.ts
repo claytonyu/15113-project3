@@ -15,7 +15,7 @@
 import type { Question, QuestionSet } from '../model/question.ts';
 import { isFuzzyMatch } from './fuzzy.ts';
 import { buildOptions, isCorrectChoice, type McOption } from './multipleChoice.ts';
-import type { Rng } from './random.ts';
+import type { Rng } from '../shared/random.ts';
 import { pickNextQuestion } from './scheduler.ts';
 import { createSetStats, formatFor, progressFor, recordEncounter, type AnswerFormat, type SetStats } from './stats.ts';
 

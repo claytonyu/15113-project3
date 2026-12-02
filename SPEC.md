@@ -13,6 +13,7 @@ I'm making a spaced-repetition game to help students study. It should be a 2D ti
 - Stack: HTML and TypeScript, built with Vite. `npm run dev` serves the game locally with live reload, and `npm run build` makes the deployable `dist/` folder.
 - Tests run on Node's built-in test runner (`npm test`), which runs `.ts` files directly. `npm run typecheck` checks types with `tsc`.
 - Use only TypeScript syntax that can be stripped (no `enum`, `namespace`, or constructor parameter properties), so Node can run the code without compiling it.
+- Code layout: rules from `specs/LEARNING.md` go in `src/learning/`, rules from `specs/GAMEPLAY.md` go in `src/gameplay/`, helpers both use go in `src/shared/`, and display code goes in `src/ui/`.
 - No backend for now, but this may be added only for a database & using in-game generative AI API calls later in development.
 - This game should support BOTH desktop and mobile browsers.
 - Storage: localStorage, for now.

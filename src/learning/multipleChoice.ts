@@ -4,7 +4,7 @@
  */
 import { MC_OPTION_COUNT } from '../config.ts';
 import type { Question, QuestionSet } from '../model/question.ts';
-import { shuffle, type Rng } from './random.ts';
+import { shuffle, type Rng } from '../shared/random.ts';
 
 /** One option slot. Null means the set had too few answers to fill it; it is not displayed. */
 export type McOption = string | null;

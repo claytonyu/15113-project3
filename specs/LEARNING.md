@@ -46,7 +46,7 @@ A question set has an `id`, a `name`, and a list of `questions`. The bundled sam
 
 ## Spaced Repetition
 - Wall time since past answer should NOT be the primary decision of what question appears. It should be some function of the correctness and (less importantly) the number of cards since last answer (`SR_WRONG_WEIGHT`, `SR_RECENCY_WEIGHT`). The exact formula is deferred.
-  - Proposed placeholder (`questionWeight` in `src/logic/scheduler.ts`): weighted random pick where weight = (`SR_WRONG_WEIGHT` if the last answer was wrong, else 1) + `SR_RECENCY_WEIGHT` × encounters since the question last appeared.
+  - Proposed placeholder (`questionWeight` in `src/learning/scheduler.ts`): weighted random pick where weight = (`SR_WRONG_WEIGHT` if the last answer was wrong, else 1) + `SR_RECENCY_WEIGHT` × encounters since the question last appeared.
 - Modeled after Quizlet's system, not traditional Leitner boxes:
   - Questions answered wrong come back more often.
   - Questions answered correctly enough times are asked in a harder format (typed instead of multiple choice).

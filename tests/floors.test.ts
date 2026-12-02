@@ -8,7 +8,7 @@ import {
   FLOOR_WIDTH_TILES,
 } from '../src/config.ts';
 import { BOSS_FLOORS, ENEMY_LEGEND, NORMAL_FLOORS } from '../src/data/floors.ts';
-import { validateFloor } from '../src/logic/floorValidation.ts';
+import { validateFloor } from '../src/gameplay/floorValidation.ts';
 import { parseFloor, type EnemyLegend } from '../src/model/floor.ts';
 
 const allFloors = [...NORMAL_FLOORS, ...BOSS_FLOORS];

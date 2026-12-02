@@ -9,7 +9,7 @@ import {
   movePlayer,
   stepFrom,
   unlockDoor,
-} from '../src/logic/movement.ts';
+} from '../src/gameplay/movement.ts';
 
 const legend: EnemyLegend = {
   s: { definition: ENEMY_DEFINITIONS.small, role: 'main' },

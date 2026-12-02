@@ -7,9 +7,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CORRECT_TO_TYPED, FLOOR_CLEAR_HEAL, LEVEL_UP_MAX_HP_GAIN, SPRINT_FLOORS } from '../src/config.ts';
-import { countMainEnemiesLeft, stepFrom } from '../src/logic/movement.ts';
-import type { Rng } from '../src/logic/random.ts';
-import { Run, type Interaction } from '../src/logic/run.ts';
+import { countMainEnemiesLeft, stepFrom } from '../src/gameplay/movement.ts';
+import type { Rng } from '../src/shared/random.ts';
+import { Run, type Interaction } from '../src/gameplay/run.ts';
 import { samePosition, tileAt, type Direction, type Floor, type Position } from '../src/model/floor.ts';
 
 const DIRECTIONS: Direction[] = ['up', 'down', 'left', 'right'];

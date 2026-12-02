@@ -1,12 +1,12 @@
 /**
  * Browser entry point: the title, dungeon, and run summary screens around one
- * Run (src/logic/run.ts). Display and input only; the rules live in src/logic.
+ * Run (src/gameplay/run.ts). Display and input only; the rules live in src/gameplay and src/learning.
  * Questions open over the map with the reusable src/ui/questionView.ts.
  */
 import { MIN_TAP_TARGET_PX, XP_PER_LEVEL } from './config.ts';
 import { SAMPLE_SET } from './data/sampleSet.ts';
-import { keyToDirection, tapToDirection } from './logic/input.ts';
-import { Run } from './logic/run.ts';
+import { keyToDirection, tapToDirection } from './gameplay/input.ts';
+import { Run } from './gameplay/run.ts';
 import type { Direction } from './model/floor.ts';
 import { describeOutcome, exitLockedText, formatHp } from './ui/feedback.ts';
 import { MapView } from './ui/mapView.ts';

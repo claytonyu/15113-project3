@@ -8,7 +8,7 @@
  */
 import './questionView.css';
 import { MIN_TAP_TARGET_PX } from '../config.ts';
-import type { AnswerResult, AskedQuestion, QuizSession } from '../logic/quizSession.ts';
+import type { AnswerResult, AskedQuestion, QuizSession } from '../learning/quizSession.ts';
 
 /**
  * Asks the session's next question in `container`, replacing its contents.

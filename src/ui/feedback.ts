@@ -3,8 +3,8 @@
  * Plain strings with no DOM, so the wording is easy to test and to replace
  * with animations later.
  */
-import type { Player } from '../logic/player.ts';
-import type { AnswerOutcome } from '../logic/run.ts';
+import type { Player } from '../gameplay/player.ts';
+import type { AnswerOutcome } from '../gameplay/run.ts';
 
 /** HP can be a half value; this keeps 7.5 as "7.5" and 10 as "10". */
 export function formatHp(hp: number): string {

@@ -19,8 +19,8 @@ import { parseFloor, type Direction, type Door, type Floor, type FloorDefinition
 import { resolveAnswer, type CombatResult } from './combat.ts';
 import { defeatEnemy, movePlayer, unlockDoor, type MoveResult } from './movement.ts';
 import { Player } from './player.ts';
-import { QuizSession } from './quizSession.ts';
-import type { Rng } from './random.ts';
+import { QuizSession } from '../learning/quizSession.ts';
+import type { Rng } from '../shared/random.ts';
 
 /** Only study sprints for now; endless mode arrives with procedural floors. */
 export type RunMode = 'sprint';

@@ -5,7 +5,7 @@
  */
 import { SR_RECENCY_WEIGHT, SR_WRONG_WEIGHT } from '../config.ts';
 import type { Question } from '../model/question.ts';
-import type { Rng } from './random.ts';
+import type { Rng } from '../shared/random.ts';
 import { progressFor, type QuestionProgress, type SetStats } from './stats.ts';
 
 /**

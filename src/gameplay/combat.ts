@@ -7,7 +7,7 @@
 import { DEPTH_DAMAGE_STEP } from '../config.ts';
 import type { Enemy, Weapon } from '../model/gameObjects.ts';
 import type { Player } from './player.ts';
-import type { Rng } from './random.ts';
+import type { Rng } from '../shared/random.ts';
 
 export type WeaponRoll = 'miss' | 'hit' | 'double';
 

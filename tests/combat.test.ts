@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { depthDamageBonus, resolveAnswer, rollWeapon, wrongAnswerDamage } from '../src/logic/combat.ts';
-import { Player } from '../src/logic/player.ts';
-import type { Rng } from '../src/logic/random.ts';
+import { depthDamageBonus, resolveAnswer, rollWeapon, wrongAnswerDamage } from '../src/gameplay/combat.ts';
+import { Player } from '../src/gameplay/player.ts';
+import type { Rng } from '../src/shared/random.ts';
 import { Armor, Enemy, Weapon } from '../src/model/gameObjects.ts';
 import {
   ARMOR_DEFINITIONS,
