@@ -70,3 +70,13 @@ By the way, chests should be on non-linear paths.
 Double-down counts only once for streak shield. The streak only counts the number of correct questions answers.
 
 ---
+
+I want enemy types to be organized in an organized way (ex: make a shared class or interface), with details (like #hits and base damage of each enemy) to be properties of that enemy. Same for weapons - make them attached to that instance of a weapon (chance of miss, double). Note this in the spec.
+
+---
+
+Read over the entire SPEC. Modify or add to the "checklist" section to suggest a reasonable way to add features that start with core and add larger, to avoid inefficiency with AI additions
+
+---
+
+This SPEC is getting way too long. Think of a way to split it into multiple files (maximum 5, but go lower if possible) based on purpose. For example, the tables could probably go into another one. Keep a reference in the main SPEC.md to the other ones. Important: Organize them and keep enough information in the main SPEC.md so that a subagent given only one task only needs to read what it needs to read without putting the rest into context. Put all of them into a specs/ folder.

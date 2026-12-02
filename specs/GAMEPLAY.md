@@ -1,0 +1,100 @@
+# Gameplay: Game Loop, Dungeon, Combat, Objects, and UI
+
+Read this file for how a run works, how floors are built, how combat and powerups work, the shape of game objects, and the look and feel. Values in `BACKTICKS_CAPS` are defined in `specs/PARAMETERS.md`. Question and answering rules are in `specs/LEARNING.md`.
+
+Contents:
+- Core Game Loop: modes, win and lose, review run
+- Level Layout: floors, movement, enemies, chests
+- Combat and Powerups: player stats, damage, streak shield, double-down
+- Game Object Model: Enemy, Weapon, Armor, Powerup properties
+- UI and Game Feel
+
+## Core Game Loop
+- The player encounters a series of small floors, which could take anywhere from 3-5 questions each to clear (`FLOOR_QUESTIONS_MIN` to `FLOOR_QUESTIONS_MAX`).
+- Two main modes: daily challenge and endless.
+  - Daily challenge: Something like 5-10 floors per "run" (`DAILY_FLOORS`). Total of 15 minutes per run (`RUN_TARGET_MINUTES`)
+    - This is a limited-floor challenge. The dungeon is random: not preset, not seeded, not shared between players.
+    - Questions come from a chosen question set.
+  - Endless: Endless levels. A boss appears every `BOSS_FLOOR_INTERVAL` floors.
+- All questions (encountering monster, exiting level, unlocking door) will bring up a question, and are strictly turn-based.
+- IMPORTANT: There should be other fun elements (armor/weaspons system, powerups, nonlinearity, risk-reward, "push your luck" (go another level)) that make it fun.
+  - v1 focus: nonlinear maps and risk-reward. The rest comes later.
+- Lose condition: the player runs out of health. If this happens, the player is offered an optional review run of the questions they missed in the current run.
+  - The review ends when every missed question has been answered correctly `REVIEW_CORRECT_NEEDED` times. This gives a sense of completion.
+  - There is no penalty for not completing it. The player can leave at any time.
+  - Missed questions that are answered wrong during the review come back until the threshold is met.
+- What persists: user upgrades (deferred, see Later Additions in `SPEC.md`).
+
+## Level Layout
+- 2D-grid dungeon. Each floor should not be just rectangular.
+- Scrolling Camera, though the floor should be small enough that most of it should be visible on desktop (`FLOOR_WIDTH_TILES` by `FLOOR_HEIGHT_TILES`).
+- No fog of war: the whole explored layout and enemies are visible.
+- Input: WASD or arrow keys for desktop, tap-location for mobile. Make sure display size is large enough that mobile users can accurately tap target locations most of the time (`MIN_TAP_TARGET_PX`).
+- Enemies: should be stationary. Somehow force or incentivize users to beat the enemies; don't let users just walk by.
+  - Main enemies must all be defeated (answered) before the player can leave the floor.
+  - Extra enemies and risk-reward enemies are optional and not required to continue.
+- Level layout should not be completely linear. Floors include optional rooms (`OPTIONAL_ROOMS_MIN` to `OPTIONAL_ROOMS_MAX`).
+  - Chests (`CHESTS_PER_FLOOR_MIN` to `CHESTS_PER_FLOOR_MAX` per floor) are placed on non-linear paths, such as optional rooms and side branches. They are never on the direct route from the entrance to the exit. A chest gives a powerup. Whether opening a chest requires answering a question is not decided.
+  - Defeating a boss drops `BOSS_POWERUP_REWARD_COUNT` powerup(s).
+- Procedurally generated levels (random, no shared seed).
+- At the end of every run should be a large room with a boss. In endless mode, the boss appears every `BOSS_FLOOR_INTERVAL` floors.
+
+## Combat and Powerups
+- Player stats (decided, all values tweakable in `specs/PARAMETERS.md`):
+  - HP: current and max. Starts at `PLAYER_START_HP`.
+  - Inventory: the powerups the player holds. v1 has one powerup type, double-down.
+  - Level and XP: `XP_PER_CORRECT_ANSWER` per correct answer, a level every `XP_PER_LEVEL` XP. Each level adds `LEVEL_UP_MAX_HP_GAIN` max HP and heals the same amount.
+  - Weapon: sets damage per correct answer, miss chance, and double-damage chance. The player starts with a beginner weapon.
+  - Armor: sets the chance to dodge a hit. The player starts with none.
+  - Healing: `FLOOR_CLEAR_HEAL` HP when a floor is cleared.
+  - Not in v1: attack as a separate stat, defense as a separate stat, and gold. Gold arrives with upgrades and shops (see Later Additions in `SPEC.md`).
+- Enemy types and bosses:
+  - Each enemy's `hits` and `baseDamage` are properties of that enemy (see Game Object Model below and the enemy definitions table in `specs/PARAMETERS.md`).
+  - Small enemies are defeated with one correct answer.
+  - Medium enemies take two or three correct answers.
+  - Harder enemies, including bosses, take more.
+- Damage rules:
+  - A wrong answer costs the player the enemy's `baseDamage` HP, plus 1 for every `DEPTH_DAMAGE_STEP` floors of depth.
+  - Armor and weapons change the probability of dodging an attack or dealing double damage.
+  - Beginner weapons have a small chance to miss (the weapon's `missChance`).
+  - Weapon roll for a correct answer: first check for a miss (no damage). If it did not miss, check for a double hit (the weapon's `doubleChance`). Otherwise deal the weapon's `damage`.
+  - A "streak" is the number of questions answered correctly in a row. It counts only correct answers: weapon misses, double hits, and double-down rolls do not change it. Streaks do not change damage.
+  - Streak shield: while the streak is at least `STREAK_SHIELD_THRESHOLD`, the next wrong answer costs no HP. The streak still resets to 0, and the answer still counts as wrong for scheduling and for dropping typed questions back to multiple choice.
+- Powerups are items the player holds in an inventory. They are gained only from chests and from defeating bosses (see Level Layout).
+- Powerup: Double-down.
+  - The player turns it on by pressing `DOUBLE_DOWN_KEY` (on mobile, by tapping a HUD button). Pressing it again turns it off. There is no prompt.
+  - The toggle and button are only shown if the player holds at least one double-down.
+  - It is switched on before the question is seen. It lasts one question and then uses up one double-down.
+  - It only takes effect on a question against a medium or larger enemy (`DOUBLE_DOWN_MIN_ENEMY_TIER`). Questions for small enemies, doors, and exits do not use it up.
+  - If the answer is correct, the weapon is rolled `DOUBLE_DOWN_ROLLS` times instead of once. Each roll is independent, using the weapon's miss chance and double-damage chance. The player can miss on every roll (0 damage), or double on every roll (4 hits with the starter weapon).
+  - If the answer is wrong, the HP lost is multiplied by `DOUBLE_DOWN_WRONG_MULTIPLIER`. Armor dodge still applies.
+  - A double-down question counts as one question for the streak. A correct answer adds 1 to the streak, not 2.
+  - A double-down question counts once for the streak shield. If the shield is active and the answer is wrong, the shield cancels the HP loss, including the doubled loss, and the streak resets.
+- Other powerups or loot:
+
+## Game Object Model
+Enemies, weapons, and armor are organized through shared definitions. Game logic reads these properties and never branches on a specific enemy or item name.
+
+- **Enemy** (a shared class or interface). Every enemy type has the same properties:
+  - `id` and `name`.
+  - `tier`: small, medium, large, or boss. Tiers have an order, so rules like "medium or larger" compare tiers (`DOUBLE_DOWN_MIN_ENEMY_TIER`).
+  - `hits`: how many hits are needed to defeat this enemy.
+  - `baseDamage`: HP the player loses on a wrong answer to this enemy on floor 1, before depth scaling.
+  - `sprite`: art for the enemy (placeholder for now).
+  - Each enemy on a floor is an instance with its own current hits remaining. A new enemy type is added by adding a definition, not by changing combat code.
+- **Weapon** (a shared class or interface). Each weapon instance carries its own properties:
+  - `id` and `name`.
+  - `damage`: hits dealt by a normal correct answer.
+  - `missChance`: chance a roll deals no damage.
+  - `doubleChance`: chance a roll deals double damage.
+  - The player holds a weapon instance, and combat reads the chances from it. Two weapons of the same kind could have different values.
+- **Armor** (same pattern): `id`, `name`, and `dodgeChance`. I added this for consistency, since armor already has a chance-based effect.
+- **Powerup**: shared interface with `id` and `name`. v1 has one powerup, double-down.
+- Question and question set objects follow Question Storage Format in `specs/LEARNING.md`.
+
+## UI and Game Feel
+- Theme: pixel art, with unique enemies and background styles. Placeholder art can be used for now.
+- Screens (title, set manager, dungeon, card prompt, run summary):
+- HUD contents:
+- Feedback and animation for right/wrong answers:
+- Sound:

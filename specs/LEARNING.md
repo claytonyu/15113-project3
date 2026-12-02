@@ -1,0 +1,55 @@
+# Learning: Questions, Answering, Scheduling, and Statistics
+
+Read this file for how questions are stored, presented, graded, scheduled, and recorded. Values in `BACKTICKS_CAPS` are defined in `specs/PARAMETERS.md`. How answers affect combat is in `specs/GAMEPLAY.md`.
+
+Contents:
+- Question Storage Format
+- Flashcards and Answering: triggers, formats, fuzzy grading, reveal screen
+- Spaced Repetition: choosing the next question
+- Custom Flashcard Sets
+- Statistics: answer log and graphs
+
+## Question Storage Format
+Each question should be in a standard format, with these fields:
+- `prompt`: the question text.
+- `answers`: a list of accepted answers (the first is the canonical one shown when revealing the answer).
+- `distractors` (optional, may be added later): wrong options for multiple choice. Until then, distractors come from other questions' answers in the same set.
+
+## Flashcards and Answering
+- What triggers a question: bumping an enemy, exiting a level, unlocking a door.
+- What is blocked until the player answers: the interaction itself. The player cannot pass an enemy, exit, or door without a correct answer. The game is turn-based, so nothing else happens while a question is open.
+- Answer formats (v1): multiple choice and typed.
+  - Multiple choice: shows `MC_OPTION_COUNT` options. If the set has too few other answers to fill every option, the remaining options are `None` and are not displayed.
+  - Typed: graded with fuzzy matching (`FUZZY_MAX_EDIT_RATIO`, `FUZZY_IGNORE_CASE`, `FUZZY_TRIM_WHITESPACE`).
+  - Format by mastery: a question starts as multiple choice. After `CORRECT_TO_TYPED` correct answers in a row, it is asked as typed. A wrong answer drops it back to multiple choice (`DROP_TO_MC_ON_WRONG`).
+- Reveal screen and grade correction (typed answers):
+  - After the user submits, a reveal screen shows the correct answer and the grade the fuzzy matcher gave.
+  - If the matcher marked the answer wrong, a button "I was right" lets the user override it (a false negative).
+  - If the matcher marked the answer correct, a button "I was wrong" lets the user override it (a false positive).
+  - The result is final, and its consequences apply (damage, HP loss, scheduling), only when the user presses "OK" / "Continue".
+- Wrong-answer consequence: the player loses HP, scaled with depth. The correct answer is revealed.
+- Mobile: when the keyboard is open, the question is displayed above the keyboard.
+- Timing: response time is only recorded. It does not affect rewards or penalties.
+- Question fields: see Question Storage Format.
+- All grades are binary (right or wrong) for now.
+
+## Spaced Repetition
+- Wall time since past answer should NOT be the primary decision of what question appears. It should be some function of the correctness and (less importantly) the number of cards since last answer (`SR_WRONG_WEIGHT`, `SR_RECENCY_WEIGHT`).
+- Modeled after Quizlet's system, not traditional Leitner boxes:
+  - Questions answered wrong come back more often.
+  - Questions answered correctly enough times are asked in a harder format (typed instead of multiple choice).
+- Questions are pulled from the chosen question set. For small sets, seeing the same few questions repeatedly is acceptable.
+
+## Custom Flashcard Sets
+- v1: a single bundled sample set. No custom input yet.
+- Later: creation method (paste text, CSV, form), import format, validation (empty fields, too few cards), edit and delete.
+
+## Statistics
+- Keep track of the number of times each question was shown, if the answer was correct or not, and response times.
+- Also track the order of encounters shown to the user.
+- Visualizations:
+  - Show a running graph, over the past 50 cards (`STATS_GRAPH_WINDOW`), of the accuracy per card.
+    - X axis: the ith encounter, with the rightmost point being the most recent encounter.
+    - Y axis: each point is wrong or right. The graph also supports in-between values (half-grades), though the game itself only produces binary grades for now.
+    - A line shows the running average.
+  - Show the most difficult cards
