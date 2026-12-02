@@ -10,6 +10,7 @@ I'm making a spaced-repetition game to help students study. It should be a 2D ti
 
 ## Platform
 - Made as a webapp, with logic computed locally.
+- Stack: plain HTML and JavaScript (ES modules, no build step). Tests run on Node with its built-in test runner (`npm test`). The page is served locally with `npm start`, because browsers block ES modules opened as files.
 - No backend for now, but this may be added only for a database & using in-game generative AI API calls later in development.
 - This game should support BOTH desktop and mobile browsers.
 - Storage: localStorage, for now.
@@ -46,7 +47,7 @@ Each step lists what to read. Everything else can be skipped. Files are in `spec
    - Read: `LEARNING.md` > Question Storage Format, Flashcards and Answering, Spaced Repetition, Statistics (answer log only); `PARAMETERS.md` > Questions and grading.
 3. **Combat on one screen (no map):** enemy hits, weapon rolls, damage, HP, XP and levels, streak and streak shield.
    - Read: `GAMEPLAY.md` > Combat and Powerups (skip double-down), Game Object Model; `PARAMETERS.md` > Player, Combat, Enemy and equipment definitions.
-4. **Grid, movement, and main game loop:** hand-made floors with keyboard and tap input, stationary enemies, doors, and an exit locked until the main enemies are defeated. Chain floors with carried-over HP, game over and run summary, and daily challenge mode with a boss at the end.
+4. **Grid, movement, and main game loop:** hand-made floors with keyboard and tap input, stationary enemies, doors, and an exit locked until the main enemies are defeated. Chain floors with carried-over HP, game over and run summary, and study sprint mode with a boss at the end.
    - Read: `GAMEPLAY.md` > Core Game Loop, Level Layout; `LEARNING.md` > Flashcards and Answering (triggers and blocking); `PARAMETERS.md` > Run structure, Player.
 5. **Procedural floors and endless mode:** non-rectangular layouts with optional rooms, side branches, and a reachable exit. Endless mode with a boss every `BOSS_FLOOR_INTERVAL` floors.
    - Read: `GAMEPLAY.md` > Core Game Loop, Level Layout; `PARAMETERS.md` > Run structure.

@@ -11,8 +11,8 @@ Contents:
 
 ## Core Game Loop
 - The player encounters a series of small floors, which could take anywhere from 3-5 questions each to clear (`FLOOR_QUESTIONS_MIN` to `FLOOR_QUESTIONS_MAX`).
-- Two main modes: daily challenge and endless.
-  - Daily challenge: Something like 5-10 floors per "run" (`DAILY_FLOORS`). Total of 15 minutes per run (`RUN_TARGET_MINUTES`)
+- Two main modes: study sprint and endless.
+  - Study sprint: Something like 5-10 floors per "run" (`SPRINT_FLOORS`). Total of 15 minutes per run (`RUN_TARGET_MINUTES`)
     - This is a limited-floor challenge. The dungeon is random: not preset, not seeded, not shared between players.
     - Questions come from a chosen question set.
   - Endless: Endless levels. A boss appears every `BOSS_FLOOR_INTERVAL` floors.

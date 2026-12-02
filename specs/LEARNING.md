@@ -11,15 +11,20 @@ Contents:
 
 ## Question Storage Format
 Each question should be in a standard format, with these fields:
+- `id`: a unique question ID. Logs, statistics, and scheduling refer to questions by this ID, never by prompt text.
 - `prompt`: the question text.
 - `answers`: a list of accepted answers (the first is the canonical one shown when revealing the answer).
 - `distractors` (optional, may be added later): wrong options for multiple choice. Until then, distractors come from other questions' answers in the same set.
+
+A question set has an `id`, a `name`, and a list of `questions`. The bundled sample set is a placeholder for now; its real content is not decided.
 
 ## Flashcards and Answering
 - What triggers a question: bumping an enemy, exiting a level, unlocking a door.
 - What is blocked until the player answers: the interaction itself. The player cannot pass an enemy, exit, or door without a correct answer. The game is turn-based, so nothing else happens while a question is open.
 - Answer formats (v1): multiple choice and typed.
   - Multiple choice: shows `MC_OPTION_COUNT` options. If the set has too few other answers to fill every option, the remaining options are `None` and are not displayed.
+    - Options are deduplicated: two options are the same if they match after lowercasing and collapsing extra spaces. A distractor that matches any of the question's accepted answers is never shown.
+    - After answering, a reveal screen shows the correct answer and whether the choice was right. Consequences apply only when the user presses "Continue". There is no override button for multiple choice.
   - Typed: graded with fuzzy matching (`FUZZY_MAX_EDIT_RATIO`, `FUZZY_IGNORE_CASE`, `FUZZY_TRIM_WHITESPACE`).
   - Format by mastery: a question starts as multiple choice. After `CORRECT_TO_TYPED` correct answers in a row, it is asked as typed. A wrong answer drops it back to multiple choice (`DROP_TO_MC_ON_WRONG`).
 - Reveal screen and grade correction (typed answers):
@@ -52,4 +57,4 @@ Each question should be in a standard format, with these fields:
     - X axis: the ith encounter, with the rightmost point being the most recent encounter.
     - Y axis: each point is wrong or right. The graph also supports in-between values (half-grades), though the game itself only produces binary grades for now.
     - A line shows the running average.
-  - Show the most difficult cards
+  - Show the most missed cards: the questions answered wrong the most times.
