@@ -1,0 +1,64 @@
+/**
+ * Per-question progress and the answer log for one question set
+ * (LEARNING.md > Statistics). Everything here is plain JSON-ready data, in the
+ * compact tuple shapes the spec gives, so saving (step 7) can store it as is.
+ */
+import { ANSWER_LOG_MAX, CORRECT_TO_TYPED } from '../config.ts';
+
+/**
+ * [shown, wrong, streak, lastSeen]. `lastSeen` is the encounter number when
+ * the question was last asked; 0 means never, since encounters count from 1.
+ */
+export type QuestionProgress = [shown: number, wrong: number, streak: number, lastSeen: number];
+
+/** [questionId, correct, responseMs] for one confirmed encounter. */
+export type AnswerLogEntry = [questionId: string, correct: boolean, responseMs: number];
+
+/** Everything recorded for one question set. */
+export interface SetStats {
+  /** Total confirmed encounters, including ones trimmed from `log`. */
+  encounterCount: number;
+  progress: Record<string, QuestionProgress>;
+  /** Oldest first, at most ANSWER_LOG_MAX entries. */
+  log: AnswerLogEntry[];
+}
+
+/** An answer format. Not stored: it is derived from the streak. */
+export type AnswerFormat = 'mc' | 'typed';
+
+export function createSetStats(): SetStats {
+  return { encounterCount: 0, progress: {}, log: [] };
+}
+
+/** Progress for a question, or the never-asked default if it has none yet. */
+export function progressFor(stats: SetStats, questionId: string): QuestionProgress {
+  return stats.progress[questionId] ?? [0, 0, 0, 0];
+}
+
+/** Typed once the question has CORRECT_TO_TYPED correct answers in a row. */
+export function formatFor(progress: QuestionProgress): AnswerFormat {
+  return progress[2] >= CORRECT_TO_TYPED ? 'typed' : 'mc';
+}
+
+/**
+ * Records one confirmed answer: bumps the encounter count, updates the
+ * question's progress (a wrong answer resets the streak), and appends to the
+ * log, dropping the oldest entries past `logMax`. Changes `stats` in place.
+ */
+export function recordEncounter(
+  stats: SetStats,
+  questionId: string,
+  correct: boolean,
+  responseMs: number,
+  logMax: number = ANSWER_LOG_MAX,
+): void {
+  stats.encounterCount += 1;
+  const [shown, wrong, streak] = progressFor(stats, questionId);
+  stats.progress[questionId] = correct
+    ? [shown + 1, wrong, streak + 1, stats.encounterCount]
+    : [shown + 1, wrong + 1, 0, stats.encounterCount];
+  stats.log.push([questionId, correct, responseMs]);
+  if (stats.log.length > logMax) {
+    stats.log.splice(0, stats.log.length - logMax);
+  }
+}

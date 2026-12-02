@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Map demo (dev)</title>
+  <style>
+    /* Dev page only: a toolbar above a map that fills the rest of the screen. */
+    body { margin: 0; height: 100vh; display: flex; flex-direction: column; font-family: system-ui, sans-serif; background: #1e1b24; color: #f2efe9; }
+    header { display: flex; gap: 1rem; align-items: center; padding: 0.5rem 1rem; }
+    #map { flex: 1; min-height: 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <select id="floor-picker" aria-label="Floor"></select>
+    <span id="status" aria-live="polite"></span>
+  </header>
+  <div id="map"></div>
+  <script type="module" src="/src/dev/mapDemo.ts"></script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+/* Placeholder map colors until pixel art arrives. --tile-size and the powerup variables are set from mapView.ts. */
+.map-view {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  background: #0d0b10;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.map-grid {
+  display: grid;
+  grid-auto-rows: var(--tile-size);
+  width: max-content;
+  transition: transform 120ms ease-out;
+}
+
+.tile {
+  position: relative;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+.tile-void { background: transparent; }
+.tile-wall { background: #4a4152; box-shadow: inset 0 0 0 1px #3a3342; }
+.tile-floor { background: #2a2530; box-shadow: inset 0 0 0 1px #24202a; }
+
+.thing {
+  position: absolute;
+  inset: 12%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 20%;
+  font: bold calc(var(--tile-size) * 0.4) system-ui, sans-serif;
+  color: #111;
+  pointer-events: none;
+}
+.player { background: #5fb3ff; border-radius: 50%; }
+.enemy { background: #e05a5a; }
+.enemy.role-optional { background: #e0a05a; }
+/* Review enemies must look different from every other enemy (GAMEPLAY.md > Level Layout). */
+.enemy.role-review { background: #b77fe0; }
+.enemy.tier-medium,
+.enemy.tier-large { inset: 6%; }
+.enemy.tier-boss { inset: 0; border: 3px solid #fff3; }
+.door { background: #8a5a2b; inset: 0; border-radius: 0; color: #f2efe9; }
+.door.door-open { background: transparent; border: 3px dashed #8a5a2b; }
+.exit { background: #6fd18a; }
+.exit.exit-locked { background: #3c5a44; color: #9a9a9a; }
+.entrance { background: transparent; border: 2px dashed #5fb3ff55; }
+
+/* Holds the powerup buttons over the map's left edge, so they take no width from it. */
+.map-powerup-slot {
+  position: absolute;
+  top: var(--powerup-gap);
+  left: var(--powerup-gap);
+  width: calc(var(--powerup-inset) - 2 * var(--powerup-gap));
+  display: flex;
+  flex-direction: column;
+  gap: var(--powerup-gap);
+  pointer-events: none;
+}
+.map-powerup-slot > * { pointer-events: auto; }

@@ -26,7 +26,7 @@ export const MIN_TAP_TARGET_PX = 44;
 // Questions and grading
 export const CORRECT_TO_TYPED = 2;
 export const MC_OPTION_COUNT = 4;
-export const FUZZY_MAX_EDIT_RATIO = 0.2;
+export const FUZZY_MAX_EDIT_RATIO = 0.15;
 export const FUZZY_IGNORE_CASE = true;
 export const FUZZY_TRIM_WHITESPACE = true;
 export const SR_WRONG_WEIGHT = 3.0;
@@ -49,10 +49,14 @@ export const BOSS_POWERUP_REWARD_COUNT = 1;
 export const CHESTS_PER_FLOOR_MIN = 1;
 export const CHESTS_PER_FLOOR_MAX = 2;
 export const STREAK_SHIELD_THRESHOLD = 5;
+export const OPTIONAL_ENEMY_HEAL = 0.5;
+export const REVIEW_ENEMY_HEAL = 1;
+export const HEALING_POTION_HEAL = 3;
 
 // Review run and statistics
 export const REVIEW_CORRECT_NEEDED = 2;
 export const STATS_GRAPH_WINDOW = 50;
+export const ANSWER_LOG_MAX = 1000;
 
 // Enemy and equipment definitions (per-object properties, keyed by id).
 // Names and sprites are placeholders until the "unique enemies" step.
@@ -74,4 +78,5 @@ export const ARMOR_DEFINITIONS = {
 
 export const POWERUP_DEFINITIONS = {
   double_down: { id: 'double_down', name: 'Double-down' },
+  healing_potion: { id: 'healing_potion', name: 'Healing potion' },
 } satisfies Record<string, PowerupDefinition>;

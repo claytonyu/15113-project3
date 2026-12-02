@@ -1,0 +1,46 @@
+/* Question screen styles, scoped under .qv. --min-tap is set from config.ts by questionView.ts. */
+.qv button,
+.qv-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--min-tap);
+  margin: 0.5rem 0;
+  /* At least 16px, or iOS zooms the page when the text box is focused. */
+  font-size: max(1.1rem, 16px);
+  border: 2px solid #8a7fa0;
+  border-radius: 6px;
+  background: #2d2836;
+  color: inherit;
+}
+
+.qv button {
+  display: block;
+  cursor: pointer;
+}
+
+.qv button:hover,
+.qv button:focus-visible {
+  background: #3d3649;
+}
+
+.qv-input {
+  padding: 0 0.75rem;
+  /* Leaves room around the box when it is scrolled above the keyboard. */
+  scroll-margin: 1rem;
+}
+
+.qv-input:focus {
+  outline: 2px solid #c7b8e6;
+}
+
+.qv-override {
+  border-style: dashed;
+}
+
+.qv-verdict {
+  font-size: 1.3rem;
+  font-weight: bold;
+}
+
+.qv-correct { color: #7fd38a; }
+.qv-wrong { color: #f08080; }

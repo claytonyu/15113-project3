@@ -2,26 +2,38 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <title>Dungeon Flashcards</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <main id="app">
-    <header>
-      <h1 id="set-name"></h1>
-      <p id="score"></p>
-    </header>
-
-    <section id="question-screen">
-      <h2 id="prompt"></h2>
-      <div id="options"></div>
+    <section id="title-screen" class="screen menu">
+      <h1>Dungeon Flashcards</h1>
+      <p id="set-name"></p>
+      <button type="button" id="start-sprint">Start study sprint</button>
     </section>
 
-    <section id="reveal-screen" hidden>
-      <p id="verdict"></p>
-      <p id="correct-answer"></p>
-      <button id="continue-button" type="button">Continue</button>
+    <section id="dungeon-screen" class="screen" hidden>
+      <header id="hud">
+        <span id="hud-hp"></span>
+        <span id="hud-level"></span>
+        <span id="hud-xp"></span>
+        <span id="hud-floor"></span>
+        <span id="hud-streak"></span>
+      </header>
+      <p id="message" role="status" aria-live="polite"></p>
+      <div id="map-area">
+        <div id="map"></div>
+        <div id="question-overlay" hidden></div>
+      </div>
+    </section>
+
+    <section id="summary-screen" class="screen menu" hidden>
+      <h1 id="summary-title"></h1>
+      <p id="summary-message"></p>
+      <dl id="summary-stats"></dl>
+      <button type="button" id="back-to-title">Back to title</button>
     </section>
   </main>
   <script type="module" src="/src/main.ts"></script>

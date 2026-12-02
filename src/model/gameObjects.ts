@@ -100,7 +100,7 @@ export class Armor implements ArmorDefinition {
   }
 }
 
-/** An inventory item. v1 has one powerup, double-down. */
+/** An inventory item. v1 has two powerups, double-down and healing potion. */
 export class Powerup implements PowerupDefinition {
   id: string;
   name: string;

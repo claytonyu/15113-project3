@@ -24,6 +24,9 @@ Contents:
   - There is no penalty for not completing it. The player can leave at any time.
   - Missed questions that are answered wrong during the review come back until the threshold is met.
 - What persists: user upgrades (deferred, see Later Additions in `SPEC.md`).
+- Proposed (until procedural floors): a study sprint plays the hand-made normal floors in order, repeating as needed, then a random boss floor last.
+- Proposed: correct answers at doors and exits also give XP and add to the streak; wrong ones reset the streak.
+- Proposed: the run summary shows won or lost, floors cleared, questions answered, correct answers, accuracy, and level reached.
 
 ## Level Layout
 - 2D-grid dungeon. Each floor should not be just rectangular.
@@ -43,12 +46,20 @@ Contents:
   - Defeating a boss drops `BOSS_POWERUP_REWARD_COUNT` powerup(s).
 - Procedurally generated levels (random, no shared seed).
 - At the end of every run should be a large room with a boss. In endless mode, the boss appears every `BOSS_FLOOR_INTERVAL` floors.
+- Movement details (Proposed):
+  - A tap moves one step toward the tapped tile, along the axis with the larger distance (horizontal on a tie). Tapping the player's own tile does nothing.
+  - Enemies, locked doors, and the exit block the step: the player stays in place and the interaction starts. An unlocked door stays open, and a defeated enemy leaves the map.
+  - Bumping the exit while main enemies remain asks no question. The game just says how many main enemies are left.
+  - Optional and review enemies never stand on the only path to the exit or to a main enemy, so they never become required.
+  - A boss floor is any floor with a boss enemy. The boss is a main enemy.
+  - Tiles are `MIN_TAP_TARGET_PX` wide. The camera centers the player and stops at the map edges, but the left edge can scroll clear of the powerup buttons.
 
 ## Combat and Powerups
 - Player stats (decided, all values tweakable in `specs/PARAMETERS.md`):
   - HP: current and max. Starts at `PLAYER_START_HP`.
   - Inventory: the powerups the player holds. v1 has two powerup types, double-down and healing potion.
   - Level and XP: `XP_PER_CORRECT_ANSWER` per correct answer, a level every `XP_PER_LEVEL` XP. Each level adds `LEVEL_UP_MAX_HP_GAIN` max HP and heals the same amount.
+    - Proposed: the player starts at level 1 with 0 XP. XP is a running total, and the level is 1 + floor(XP / `XP_PER_LEVEL`).
   - Weapon: sets damage per correct answer, miss chance, and double-damage chance. The player starts with a beginner weapon.
   - Armor: sets the chance to dodge a hit. The player starts with none.
   - Healing: `FLOOR_CLEAR_HEAL` HP when a floor is cleared.
@@ -61,11 +72,14 @@ Contents:
 - Fights: bumping an enemy starts a fight. Questions keep coming, after right and wrong answers, until the enemy or the player is defeated. The player cannot leave a half-beaten enemy.
 - Damage rules:
   - A wrong answer costs the player the enemy's `baseDamage` HP, plus 1 for every `DEPTH_DAMAGE_STEP` floors of depth.
+    - Proposed: the depth bonus is floor((floor number - 1) / `DEPTH_DAMAGE_STEP`), with floor 1 as the first floor. The first `DEPTH_DAMAGE_STEP` floors add 0.
   - Armor and weapons change the probability of dodging an attack or dealing double damage.
   - Beginner weapons have a small chance to miss (the weapon's `missChance`).
   - Weapon roll for a correct answer: first check for a miss (no damage). If it did not miss, check for a double hit (the weapon's `doubleChance`). Otherwise deal the weapon's `damage`.
+    - Proposed: the miss and double checks use separate random draws, so the double chance applies only to rolls that did not miss. A miss still gives XP, since the answer was correct.
   - A "streak" is the number of questions answered correctly in a row. It counts only correct answers: weapon misses, double hits, and double-down rolls do not change it. Streaks do not change damage.
   - Streak shield: while the streak is at least `STREAK_SHIELD_THRESHOLD`, the next wrong answer costs no HP. The streak still resets to 0, and the answer still counts as wrong for scheduling and for dropping typed questions back to multiple choice.
+    - Proposed: on a wrong answer the shield is checked before armor dodge, so a shielded hit makes no dodge roll.
 - Powerups are items the player holds in an inventory. They are gained only from chests and from defeating bosses (see Level Layout).
 - Powerup: Double-down.
   - The player turns it on by clicking or tapping its powerup button, or by pressing `DOUBLE_DOWN_KEY`. Pressing it again turns it off. There is no prompt.
@@ -103,6 +117,8 @@ Enemies, weapons, and armor are organized through shared definitions. Game logic
 ## UI and Game Feel
 - Theme: pixel art, with unique enemies and background styles. Placeholder art can be used for now.
 - Screens (title, set manager, dungeon, card prompt, run summary):
+  - Proposed: questions open over the map. A message line under the HUD describes each bump and answer.
 - HUD contents:
+  - Proposed: HP / max HP (with halves), level, XP toward the next level, floor number of total (boss floors marked), and streak (marked when the shield is active).
 - Feedback and animation for right/wrong answers:
 - Sound:

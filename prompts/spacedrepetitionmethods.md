@@ -5,3 +5,11 @@ How does quizlet determine what flashcard to show next? Since this game I want t
 ---
 
 It seems like leitner is not suited for this project, since I don't want length to be the main factor in choosing the next card. If it's not past the time to choose the next "box", what if we just choose the lowest-delay box in leitner? does this simplification make it more similar to another model?
+
+---
+
+How could Half-life regression (Duolingo-style) be implemented in my project?
+
+---
+
+I also want to revert from a harder question type to an easier one (same question content) if the question was answered wrong, and automatic boost to harder question type after a certain number of correct answers. Does this system work for that?

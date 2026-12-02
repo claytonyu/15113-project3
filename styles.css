@@ -1,4 +1,4 @@
-/* Placeholder styling for the step 1 quiz. --min-tap is set from config.ts. */
+/* Placeholder page styling for the game screens. Map and question styles live next to their views in src/ui. --min-tap is set from config.ts by main.ts. */
 body {
   margin: 0;
   font-family: system-ui, sans-serif;
@@ -6,18 +6,27 @@ body {
   color: #f2efe9;
 }
 
-#app {
-  max-width: 36rem;
-  margin: 0 auto;
-  padding: 1rem;
+/* Some screens use display: flex, which would otherwise override the hidden attribute. */
+[hidden] {
+  display: none !important;
 }
 
-button {
-  display: block;
-  width: 100%;
+.screen {
+  box-sizing: border-box;
+  height: 100dvh;
+}
+
+.menu {
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+  text-align: center;
+}
+
+.menu button {
   min-height: var(--min-tap);
-  margin: 0.5rem 0;
-  font-size: 1.1rem;
+  padding: 0 1.5rem;
+  font-size: max(1.1rem, 16px);
   border: 2px solid #8a7fa0;
   border-radius: 6px;
   background: #2d2836;
@@ -25,10 +34,63 @@ button {
   cursor: pointer;
 }
 
-button:hover,
-button:focus-visible {
+.menu button:hover,
+.menu button:focus-visible {
   background: #3d3649;
 }
 
-.correct { color: #7fd38a; }
-.wrong { color: #f08080; }
+#summary-stats {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  gap: 0.25rem 1rem;
+  text-align: left;
+}
+
+#summary-stats dd {
+  margin: 0;
+  font-weight: bold;
+}
+
+#dungeon-screen {
+  display: flex;
+  flex-direction: column;
+}
+
+#hud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  padding: 0.5rem 1rem;
+  font-weight: bold;
+}
+
+#message {
+  min-height: 1.5em;
+  margin: 0;
+  padding: 0 1rem 0.5rem;
+}
+
+/* The map fills the rest of the screen; questions open over it. */
+#map-area {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+#map {
+  height: 100%;
+}
+
+#question-overlay {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  padding: 1rem;
+  background: #1e1b24ee;
+}
+
+#question-overlay > * {
+  max-width: 36rem;
+  margin: 0 auto;
+}

@@ -1,115 +1,238 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MC_OPTION_COUNT } from '../src/config.ts';
-import { QuizSession } from '../src/logic/quizSession.ts';
+import { CORRECT_TO_TYPED, MC_OPTION_COUNT } from '../src/config.ts';
+import { QuizSession, type AskedQuestion } from '../src/logic/quizSession.ts';
 import type { Rng } from '../src/logic/random.ts';
-import type { Question, QuestionSet } from '../src/model/question.ts';
+import { createSetStats, recordEncounter } from '../src/logic/stats.ts';
+import type { QuestionSet } from '../src/model/question.ts';
 import { SAMPLE_SET } from '../src/data/sampleSet.ts';
 
-const rng: Rng = () => 0;
+const ONE_QUESTION: QuestionSet = {
+  id: 'one',
+  name: 'One',
+  questions: [{ id: 'only', prompt: 'Capital of Australia?', answers: ['Canberra'] }],
+};
 
-function wrongOption(session: QuizSession): string {
-  const correct = session.currentQuestion.answers[0];
-  const choice = session.options.find((o): o is string => o !== null && o !== correct);
-  assert.ok(choice !== undefined, 'session has a wrong option');
-  return choice;
+/** A small deterministic rng (LCG) so loops see varied but repeatable values. */
+function sequenceRng(seed = 1): Rng {
+  let state = seed;
+  return () => {
+    state = (state * 1103515245 + 12345) % 2147483648;
+    return state / 2147483648;
+  };
 }
 
-/** Returns the sample question at `index`, failing the test if there is none. */
-function sampleQuestion(index: number): Question {
-  const question = SAMPLE_SET.questions[index];
-  assert.ok(question, `sample set has question ${index}`);
-  return question;
+/** A fake clock the test moves by hand. */
+function fakeClock(): { now: () => number; advance: (ms: number) => void } {
+  let time = 1000;
+  return { now: () => time, advance: (ms) => { time += ms; } };
 }
 
-test('starts at the first question with options built for it', () => {
-  const session = new QuizSession(SAMPLE_SET, rng);
-  assert.equal(session.currentQuestion.id, sampleQuestion(0).id);
-  assert.equal(session.options.length, MC_OPTION_COUNT);
-  assert.ok(session.options.includes(sampleQuestion(0).answers[0]));
-  assert.equal(session.answeredCount, 0);
-  assert.equal(session.correctCount, 0);
-});
+/** An answer that is right or wrong for the asked question in its format. */
+function answerFor(asked: AskedQuestion, correct: boolean): string {
+  const canonical = asked.question.answers[0];
+  if (correct) {
+    return canonical;
+  }
+  if (asked.format === 'typed') {
+    return 'zzzzzzzzzz';
+  }
+  const wrong = asked.options.find((o): o is string => o !== null && o !== canonical);
+  assert.ok(wrong !== undefined, 'question has a wrong option');
+  return wrong;
+}
 
-test('choose returns the reveal result without changing counts', () => {
-  const session = new QuizSession(SAMPLE_SET, rng);
-  const question = session.currentQuestion;
-  const result = session.choose(question.answers[0]);
-  assert.deepEqual(result, {
-    questionId: question.id,
-    choice: question.answers[0],
-    correct: true,
-    correctAnswer: question.answers[0],
-  });
-  assert.equal(session.answeredCount, 0);
-  assert.equal(session.correctCount, 0);
-  assert.equal(session.currentQuestion.id, question.id, 'question does not advance before confirm');
-});
-
-test('wrong choice is graded wrong and reveals the canonical answer', () => {
-  const session = new QuizSession(SAMPLE_SET, rng);
-  const choice = wrongOption(session);
-  const result = session.choose(choice);
-  assert.equal(result.correct, false);
-  assert.equal(result.correctAnswer, session.currentQuestion.answers[0]);
-});
-
-test('confirm applies the pending result and advances', () => {
-  const session = new QuizSession(SAMPLE_SET, rng);
-  session.choose(session.currentQuestion.answers[0]);
+/** Asks, answers and confirms one question. */
+function answerOne(session: QuizSession, correct: boolean): AskedQuestion {
+  const asked = session.next();
+  session.submit(answerFor(asked, correct));
   session.confirm();
+  return asked;
+}
+
+test('an empty set is rejected', () => {
+  assert.throws(() => new QuizSession({ id: 'e', name: 'E', questions: [] }));
+});
+
+test('a new question is multiple choice with the answer among the options', () => {
+  const session = new QuizSession(SAMPLE_SET, { rng: () => 0 });
+  assert.equal(session.current, null);
+  const asked = session.next();
+  assert.equal(session.current, asked);
+  assert.equal(asked.format, 'mc');
+  assert.equal(asked.options.length, MC_OPTION_COUNT);
+  assert.ok(asked.options.includes(asked.question.answers[0]));
+});
+
+test('next while a question is open throws', () => {
+  const session = new QuizSession(SAMPLE_SET);
+  session.next();
+  assert.throws(() => session.next());
+  session.submit('anything');
+  assert.throws(() => session.next(), 'still open until confirmed');
+});
+
+test('submit grades without recording, and confirm records and returns the result', () => {
+  const clock = fakeClock();
+  const session = new QuizSession(SAMPLE_SET, { rng: () => 0, now: clock.now });
+  const asked = session.next();
+  clock.advance(2500);
+  const result = session.submit(asked.question.answers[0]);
+  assert.deepEqual(result, {
+    questionId: asked.question.id,
+    format: 'mc',
+    answer: asked.question.answers[0],
+    correct: true,
+    overridden: false,
+    correctAnswer: asked.question.answers[0],
+    responseMs: 2500,
+  });
+  assert.equal(session.stats.encounterCount, 0);
+  assert.equal(session.answeredCount, 0);
+
+  clock.advance(9999); // time on the reveal screen is not counted
+  const final = session.confirm();
+  assert.deepEqual(final, result);
+  assert.equal(session.current, null);
+  assert.equal(session.pendingResult, null);
   assert.equal(session.answeredCount, 1);
   assert.equal(session.correctCount, 1);
-  assert.equal(session.currentQuestion.id, sampleQuestion(1).id);
-  assert.ok(session.options.includes(sampleQuestion(1).answers[0]));
-
-  session.choose(wrongOption(session));
-  session.confirm();
-  assert.equal(session.answeredCount, 2);
-  assert.equal(session.correctCount, 1);
+  assert.equal(session.stats.encounterCount, 1);
+  assert.deepEqual(session.stats.log, [[asked.question.id, true, 2500]]);
+  assert.deepEqual(session.stats.progress[asked.question.id], [1, 0, 1, 1]);
 });
 
-test('choosing twice without confirm throws and keeps the first result', () => {
-  const session = new QuizSession(SAMPLE_SET, rng);
-  const first = session.choose(wrongOption(session));
-  assert.throws(() => session.choose(session.currentQuestion.answers[0]));
+test('a wrong multiple choice answer is graded and recorded wrong', () => {
+  const session = new QuizSession(SAMPLE_SET, { rng: () => 0 });
+  const asked = session.next();
+  const result = session.submit(answerFor(asked, false));
+  assert.equal(result.correct, false);
+  assert.equal(result.correctAnswer, asked.question.answers[0]);
+  session.confirm();
+  assert.equal(session.correctCount, 0);
+  assert.deepEqual(session.stats.progress[asked.question.id], [1, 1, 0, 1]);
+});
+
+test('calls out of order throw and change nothing', () => {
+  const session = new QuizSession(SAMPLE_SET);
+  assert.throws(() => session.submit('x'), 'submit before next');
+  assert.throws(() => session.confirm(), 'confirm before next');
+  const asked = session.next();
+  assert.throws(() => session.confirm(), 'confirm before submit');
+  const first = session.submit(answerFor(asked, false));
+  assert.throws(() => session.submit(asked.question.answers[0]), 'submit twice');
   session.confirm();
   assert.equal(first.correct, false);
-  assert.equal(session.correctCount, 0);
+  assert.throws(() => session.confirm(), 'confirm twice');
   assert.equal(session.answeredCount, 1);
+  assert.equal(session.stats.log.length, 1);
 });
 
-test('confirm without choose throws and changes nothing', () => {
-  const session = new QuizSession(SAMPLE_SET, rng);
-  assert.throws(() => session.confirm());
-  assert.equal(session.answeredCount, 0);
-  assert.equal(session.currentQuestion.id, sampleQuestion(0).id);
-  session.choose(session.currentQuestion.answers[0]);
-  session.confirm();
-  assert.throws(() => session.confirm(), 'cannot confirm the same answer twice');
-  assert.equal(session.answeredCount, 1);
-});
-
-test('questions loop back to the start after the last one', () => {
-  const session = new QuizSession(SAMPLE_SET, rng);
-  const n = SAMPLE_SET.questions.length;
-  const seen: string[] = [];
-  for (let i = 0; i < n + 2; i++) {
-    seen.push(session.currentQuestion.id);
-    session.choose(session.currentQuestion.answers[0]);
-    session.confirm();
+test('a question switches to typed after CORRECT_TO_TYPED correct answers and back after a wrong one', () => {
+  const session = new QuizSession(ONE_QUESTION);
+  for (let i = 0; i < CORRECT_TO_TYPED; i++) {
+    assert.equal(answerOne(session, true).format, 'mc');
   }
-  const ids = SAMPLE_SET.questions.map((x) => x.id);
-  assert.deepEqual(seen, [...ids, ids[0], ids[1]]);
-  assert.equal(session.answeredCount, n + 2);
-  assert.equal(session.correctCount, n + 2);
+  const typed = session.next();
+  assert.equal(typed.format, 'typed');
+  assert.deepEqual(typed.options, []);
+  session.submit('nope');
+  session.confirm();
+  assert.equal(session.next().format, 'mc');
 });
 
-test('a one-question set loops onto itself', () => {
-  const set: QuestionSet = { id: 's', name: 'S', questions: [{ id: 'only', prompt: 'P', answers: ['A'] }] };
-  const session = new QuizSession(set, rng);
-  session.choose('A');
+test('typed answers use fuzzy matching', () => {
+  const stats = createSetStats();
+  for (let i = 0; i < CORRECT_TO_TYPED; i++) {
+    recordEncounter(stats, 'only', true, 0);
+  }
+  const session = new QuizSession(ONE_QUESTION, { stats });
+  assert.equal(session.next().format, 'typed');
+  // One edit in eight letters, within the default FUZZY_MAX_EDIT_RATIO.
+  assert.equal(session.submit('  canbera ').correct, true);
+});
+
+test('overrides apply to typed answers, can be undone, and decide what is recorded', () => {
+  const stats = createSetStats();
+  for (let i = 0; i < CORRECT_TO_TYPED; i++) {
+    recordEncounter(stats, 'only', true, 0);
+  }
+  const session = new QuizSession(ONE_QUESTION, { stats });
+  session.next();
+  assert.equal(session.submit('Sydney').correct, false);
+
+  let result = session.override(true); // "I was right"
+  assert.equal(result.correct, true);
+  assert.equal(result.overridden, true);
+  result = session.override(false); // changed their mind
+  assert.equal(result.correct, false);
+  assert.equal(result.overridden, false);
+  session.override(true);
+
+  const final = session.confirm();
+  assert.equal(final.correct, true);
+  assert.equal(final.overridden, true);
+  assert.equal(stats.log.at(-1)?.[1], true);
+  assert.equal(stats.progress.only?.[2], CORRECT_TO_TYPED + 1, 'streak kept growing');
+});
+
+test('"I was wrong" turns a matched typed answer wrong and drops it to multiple choice', () => {
+  const stats = createSetStats();
+  for (let i = 0; i < CORRECT_TO_TYPED; i++) {
+    recordEncounter(stats, 'only', true, 0);
+  }
+  const session = new QuizSession(ONE_QUESTION, { stats });
+  session.next();
+  assert.equal(session.submit('Canberra').correct, true);
+  session.override(false);
+  assert.equal(session.confirm().correct, false);
+  assert.equal(session.next().format, 'mc');
+});
+
+test('multiple choice answers cannot be overridden', () => {
+  const session = new QuizSession(SAMPLE_SET);
+  assert.throws(() => session.override(true), 'nothing submitted');
+  const asked = session.next();
+  session.submit(answerFor(asked, false));
+  assert.throws(() => session.override(true));
+  assert.equal(session.pendingResult?.correct, false);
+});
+
+test('the question just asked is never asked next when the set has others', () => {
+  const session = new QuizSession(SAMPLE_SET, { rng: sequenceRng(7) });
+  let previous: string | null = null;
+  for (let i = 0; i < 200; i++) {
+    const asked = answerOne(session, i % 3 !== 0);
+    assert.notEqual(asked.question.id, previous, `encounter ${i + 1}`);
+    previous = asked.question.id;
+  }
+});
+
+test('a one-question set repeats its question, with padded options', () => {
+  const session = new QuizSession(ONE_QUESTION);
+  session.next();
+  session.submit('Sydney');
   session.confirm();
-  assert.equal(session.currentQuestion.id, 'only');
-  assert.deepEqual(session.options, ['A', ...Array(MC_OPTION_COUNT - 1).fill(null)]);
+  const asked = session.next();
+  assert.equal(asked.question.id, 'only');
+  assert.deepEqual(asked.options, ['Canberra', ...Array(MC_OPTION_COUNT - 1).fill(null)]);
+});
+
+test('every question in the sample set gets asked', () => {
+  const session = new QuizSession(SAMPLE_SET, { rng: sequenceRng(3) });
+  const seen = new Set<string>();
+  for (let i = 0; i < 100; i++) {
+    seen.add(answerOne(session, true).question.id);
+  }
+  assert.equal(seen.size, SAMPLE_SET.questions.length);
+});
+
+test('passed-in stats are updated in place', () => {
+  const stats = createSetStats();
+  const session = new QuizSession(SAMPLE_SET, { stats });
+  answerOne(session, true);
+  answerOne(session, false);
+  assert.equal(session.stats, stats);
+  assert.equal(stats.encounterCount, 2);
+  assert.equal(stats.log.length, 2);
 });
