@@ -25,7 +25,6 @@ export const MIN_TAP_TARGET_PX = 44;
 
 // Questions and grading
 export const CORRECT_TO_TYPED = 2;
-export const DROP_TO_MC_ON_WRONG = true;
 export const MC_OPTION_COUNT = 4;
 export const FUZZY_MAX_EDIT_RATIO = 0.2;
 export const FUZZY_IGNORE_CASE = true;

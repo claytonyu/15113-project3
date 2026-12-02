@@ -33,6 +33,11 @@ Contents:
 - Enemies: should be stationary. Somehow force or incentivize users to beat the enemies; don't let users just walk by.
   - Main enemies must all be defeated (answered) before the player can leave the floor.
   - Extra enemies and risk-reward enemies are optional and not required to continue.
+  - Defeating an optional enemy heals `OPTIONAL_ENEMY_HEAL` HP.
+  - Some optional enemies are review enemies: they ask the player's most missed cards (see `LEARNING.md` > Statistics).
+    - They are a different color from other enemies, and defeating one heals `REVIEW_ENEMY_HEAL` HP.
+    - They do not appear if no question in the set has been answered wrong yet.
+  - Heals never raise HP above max HP. HP can be a half value (for example 7.5).
 - Level layout should not be completely linear. Floors include optional rooms (`OPTIONAL_ROOMS_MIN` to `OPTIONAL_ROOMS_MAX`).
   - Chests (`CHESTS_PER_FLOOR_MIN` to `CHESTS_PER_FLOOR_MAX` per floor) are placed on non-linear paths, such as optional rooms and side branches. They are never on the direct route from the entrance to the exit. A chest gives a powerup. Whether opening a chest requires answering a question is not decided.
   - Defeating a boss drops `BOSS_POWERUP_REWARD_COUNT` powerup(s).
@@ -42,7 +47,7 @@ Contents:
 ## Combat and Powerups
 - Player stats (decided, all values tweakable in `specs/PARAMETERS.md`):
   - HP: current and max. Starts at `PLAYER_START_HP`.
-  - Inventory: the powerups the player holds. v1 has one powerup type, double-down.
+  - Inventory: the powerups the player holds. v1 has two powerup types, double-down and healing potion.
   - Level and XP: `XP_PER_CORRECT_ANSWER` per correct answer, a level every `XP_PER_LEVEL` XP. Each level adds `LEVEL_UP_MAX_HP_GAIN` max HP and heals the same amount.
   - Weapon: sets damage per correct answer, miss chance, and double-damage chance. The player starts with a beginner weapon.
   - Armor: sets the chance to dodge a hit. The player starts with none.
@@ -50,9 +55,10 @@ Contents:
   - Not in v1: attack as a separate stat, defense as a separate stat, and gold. Gold arrives with upgrades and shops (see Later Additions in `SPEC.md`).
 - Enemy types and bosses:
   - Each enemy's `hits` and `baseDamage` are properties of that enemy (see Game Object Model below and the enemy definitions table in `specs/PARAMETERS.md`).
-  - Small enemies are defeated with one correct answer.
+  - Small enemies take one hit: one correct answer defeats them, unless the weapon misses (intended).
   - Medium enemies take two or three correct answers.
   - Harder enemies, including bosses, take more.
+- Fights: bumping an enemy starts a fight. Questions keep coming, after right and wrong answers, until the enemy or the player is defeated. The player cannot leave a half-beaten enemy.
 - Damage rules:
   - A wrong answer costs the player the enemy's `baseDamage` HP, plus 1 for every `DEPTH_DAMAGE_STEP` floors of depth.
   - Armor and weapons change the probability of dodging an attack or dealing double damage.
@@ -62,14 +68,16 @@ Contents:
   - Streak shield: while the streak is at least `STREAK_SHIELD_THRESHOLD`, the next wrong answer costs no HP. The streak still resets to 0, and the answer still counts as wrong for scheduling and for dropping typed questions back to multiple choice.
 - Powerups are items the player holds in an inventory. They are gained only from chests and from defeating bosses (see Level Layout).
 - Powerup: Double-down.
-  - The player turns it on by pressing `DOUBLE_DOWN_KEY` (on mobile, by tapping a HUD button). Pressing it again turns it off. There is no prompt.
-  - The toggle and button are only shown if the player holds at least one double-down.
+  - The player turns it on by clicking or tapping its powerup button, or by pressing `DOUBLE_DOWN_KEY`. Pressing it again turns it off. There is no prompt.
+  - The button and key only work if the player holds at least one double-down.
   - It is switched on before the question is seen. It lasts one question and then uses up one double-down.
   - It only takes effect on a question against a medium or larger enemy (`DOUBLE_DOWN_MIN_ENEMY_TIER`). Questions for small enemies, doors, and exits do not use it up.
   - If the answer is correct, the weapon is rolled `DOUBLE_DOWN_ROLLS` times instead of once. Each roll is independent, using the weapon's miss chance and double-damage chance. The player can miss on every roll (0 damage), or double on every roll (4 hits with the starter weapon).
   - If the answer is wrong, the HP lost is multiplied by `DOUBLE_DOWN_WRONG_MULTIPLIER`. Armor dodge still applies.
   - A double-down question counts as one question for the streak. A correct answer adds 1 to the streak, not 2.
   - A double-down question counts once for the streak shield. If the shield is active and the answer is wrong, the shield cancels the HP loss, including the doubled loss, and the streak resets.
+- Powerup: Healing potion. Restores `HEALING_POTION_HEAL` HP. The player uses it by clicking or tapping its powerup button, at any time a question is not open, including between questions in a fight.
+- Powerup buttons: every powerup has a button on the left side of the screen, on desktop and mobile, sized at least `MIN_TAP_TARGET_PX`. The buttons float over the left edge of the map, so they take no width from it on mobile. A powerup's button is only shown while the player holds at least one.
 - Other powerups or loot:
 
 ## Game Object Model
@@ -89,7 +97,7 @@ Enemies, weapons, and armor are organized through shared definitions. Game logic
   - `doubleChance`: chance a roll deals double damage.
   - The player holds a weapon instance, and combat reads the chances from it. Two weapons of the same kind could have different values.
 - **Armor** (same pattern): `id`, `name`, and `dodgeChance`. I added this for consistency, since armor already has a chance-based effect.
-- **Powerup**: shared interface with `id` and `name`. v1 has one powerup, double-down.
+- **Powerup**: shared interface with `id` and `name`. v1 has two powerups, double-down and healing potion.
 - Question and question set objects follow Question Storage Format in `specs/LEARNING.md`.
 
 ## UI and Game Feel

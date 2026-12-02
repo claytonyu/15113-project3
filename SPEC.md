@@ -45,17 +45,17 @@ Each step lists what to read. Everything else can be skipped. Files are in `spec
 
 1. **Foundation and core questioning mechanic:** project skeleton, config file, Game Object Model definitions, the bundled sample question set, and multiple choice questions with grading and the reveal screen. (Start with one question type.)
    - Read: all of `PARAMETERS.md` (the config holds every value); `GAMEPLAY.md` > Game Object Model; `LEARNING.md` > Question Storage Format, Flashcards and Answering.
-2. **Typed answers and scheduling:** fuzzy matching with the "I was right" / "I was wrong" overrides, picking the next question, switching between multiple choice and typed, and recording every encounter in an answer log.
+2. **Typed answers and scheduling:** fuzzy matching with the "I was right" / "I was wrong" overrides, picking the next question (a different one on retry), switching between multiple choice and typed, and recording every encounter in an answer log.
    - Read: `LEARNING.md` > Question Storage Format, Flashcards and Answering, Spaced Repetition, Statistics (answer log only); `PARAMETERS.md` > Questions and grading.
-3. **Combat on one screen (no map):** enemy hits, weapon rolls, damage, HP, XP and levels, streak and streak shield.
+3. **Combat on one screen (no map):** fights that continue until the enemy or player is defeated, enemy hits, weapon rolls, damage, HP, XP and levels, streak and streak shield.
    - Read: `GAMEPLAY.md` > Combat and Powerups (skip double-down), Game Object Model; `PARAMETERS.md` > Player, Combat, Enemy and equipment definitions.
 4. **Grid, movement, and main game loop:** hand-made floors with keyboard and tap input, stationary enemies, doors, and an exit locked until the main enemies are defeated. Chain floors with carried-over HP, game over and run summary, and study sprint mode with a boss at the end.
    - Read: `GAMEPLAY.md` > Core Game Loop, Level Layout; `LEARNING.md` > Flashcards and Answering (triggers and blocking); `PARAMETERS.md` > Run structure, Player.
 5. **Procedural floors and endless mode:** non-rectangular layouts with optional rooms, side branches, and a reachable exit. Endless mode with a boss every `BOSS_FLOOR_INTERVAL` floors.
    - Read: `GAMEPLAY.md` > Core Game Loop, Level Layout; `PARAMETERS.md` > Run structure.
-6. **Chests, powerups, and review run:** chests on non-linear paths, boss drops, the double-down powerup, and the optional review run after losing.
-   - Read: `GAMEPLAY.md` > Core Game Loop (lose condition), Level Layout (chests), Combat and Powerups (powerups, double-down, streak shield); `PARAMETERS.md` > Combat, Review run and statistics.
-7. **Saving and statistics:** save run state per floor and statistics in localStorage. Add the running accuracy graph and hardest questions.
+6. **Chests, powerups, and review run:** chests on non-linear paths, boss drops, the double-down and healing potion powerups, optional-enemy heals, review enemies that ask the most missed cards, and the optional review run after losing.
+   - Read: `GAMEPLAY.md` > Core Game Loop (lose condition), Level Layout (chests, optional enemies), Combat and Powerups (powerups, double-down, streak shield); `LEARNING.md` > Statistics (most missed cards); `PARAMETERS.md` > Combat, Review run and statistics.
+7. **Saving and statistics:** save run state per floor and statistics (including per-question progress) in localStorage. Add the running accuracy graph and most missed cards.
    - Read: Platform (above); `LEARNING.md` > Statistics; `PARAMETERS.md` > Review run and statistics.
 8. **Unique enemies, backgrounds, and UI polish:** real enemy definitions and pixel art added as data, HUD, feedback animations, sound, and the mobile layout.
    - Read: `GAMEPLAY.md` > UI and Game Feel, Game Object Model; `PARAMETERS.md` > Enemy and equipment definitions.

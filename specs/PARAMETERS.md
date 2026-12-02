@@ -30,9 +30,8 @@ Every number or choice below is a named parameter. In the code they live togethe
 | Parameter | Value | Source | Meaning |
 |---|---|---|---|
 | `CORRECT_TO_TYPED` | 2 | You | Consecutive correct answers before a question is asked as typed |
-| `DROP_TO_MC_ON_WRONG` | true | You | A wrong answer sends a typed question back to multiple choice |
 | `MC_OPTION_COUNT` | 4 | Proposed | Options per multiple choice question (missing ones are `None`) |
-| `FUZZY_MAX_EDIT_RATIO` | 0.2 | Proposed | Typed answers within this fraction of the answer's length in edits count as correct |
+| `FUZZY_MAX_EDIT_RATIO` | 0.15 | You | Typed answers within this fraction of the answer's length in edits count as correct |
 | `FUZZY_IGNORE_CASE` | true | Proposed | Ignore capitalization when grading typed answers |
 | `FUZZY_TRIM_WHITESPACE` | true | Proposed | Ignore leading, trailing and repeated spaces |
 | `SR_WRONG_WEIGHT` | 3.0 | Proposed | How much more likely a question is to be picked after being answered wrong |
@@ -58,6 +57,9 @@ Every number or choice below is a named parameter. In the code they live togethe
 | `BOSS_POWERUP_REWARD_COUNT` | 1 | Proposed | Powerups dropped when a boss is defeated |
 | `CHESTS_PER_FLOOR_MIN` / `CHESTS_PER_FLOOR_MAX` | 1 / 2 | Proposed | Chests placed per floor, always on non-linear paths |
 | `STREAK_SHIELD_THRESHOLD` | 5 | Proposed | Streak length at which the streak shield is active |
+| `OPTIONAL_ENEMY_HEAL` | 0.5 | You | HP healed when an optional enemy is defeated |
+| `REVIEW_ENEMY_HEAL` | 1 | You | HP healed when a review enemy is defeated (instead of `OPTIONAL_ENEMY_HEAL`) |
+| `HEALING_POTION_HEAL` | 3 | Proposed | HP restored by one healing potion |
 
 ### Enemy and equipment definitions
 These values are properties of each enemy or item (see Game Object Model in `specs/GAMEPLAY.md`), not global settings. They are kept in the same config area so they can still be tweaked by hand.
@@ -86,3 +88,4 @@ Armor definitions:
 |---|---|---|---|
 | `REVIEW_CORRECT_NEEDED` | 2 | Proposed | Correct answers needed per missed question to complete a review |
 | `STATS_GRAPH_WINDOW` | 50 | You | Number of recent encounters shown in the accuracy graph |
+| `ANSWER_LOG_MAX` | 1000 | Proposed | Encounters kept in the saved answer log (you chose to cap it). Older entries are dropped |
