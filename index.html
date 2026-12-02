@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dungeon Flashcards</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main id="app">
+    <header>
+      <h1 id="set-name"></h1>
+      <p id="score"></p>
+    </header>
+
+    <section id="question-screen">
+      <h2 id="prompt"></h2>
+      <div id="options"></div>
+    </section>
+
+    <section id="reveal-screen" hidden>
+      <p id="verdict"></p>
+      <p id="correct-answer"></p>
+      <button id="continue-button" type="button">Continue</button>
+    </section>
+  </main>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

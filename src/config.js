@@ -1,0 +1,71 @@
+/**
+ * Every tunable value from specs/PARAMETERS.md, in one place.
+ * Game code imports from here and never hard-codes these values.
+ * "Proposed" values in the spec are starting guesses meant to be tweaked.
+ */
+
+// Run structure
+export const BOSS_FLOOR_INTERVAL = 10;
+export const SPRINT_FLOORS = 7;
+export const RUN_TARGET_MINUTES = 15;
+export const FLOOR_QUESTIONS_MIN = 3;
+export const FLOOR_QUESTIONS_MAX = 5;
+export const FLOOR_WIDTH_TILES = 24;
+export const FLOOR_HEIGHT_TILES = 16;
+export const OPTIONAL_ROOMS_MIN = 1;
+export const OPTIONAL_ROOMS_MAX = 2;
+export const MIN_TAP_TARGET_PX = 44;
+
+// Questions and grading
+export const CORRECT_TO_TYPED = 2;
+export const DROP_TO_MC_ON_WRONG = true;
+export const MC_OPTION_COUNT = 4;
+export const FUZZY_MAX_EDIT_RATIO = 0.2;
+export const FUZZY_IGNORE_CASE = true;
+export const FUZZY_TRIM_WHITESPACE = true;
+export const SR_WRONG_WEIGHT = 3.0;
+export const SR_RECENCY_WEIGHT = 0.1;
+
+// Player
+export const PLAYER_START_HP = 10;
+export const XP_PER_CORRECT_ANSWER = 1;
+export const XP_PER_LEVEL = 10;
+export const LEVEL_UP_MAX_HP_GAIN = 2;
+export const FLOOR_CLEAR_HEAL = 2;
+
+// Combat
+export const DEPTH_DAMAGE_STEP = 3;
+export const DOUBLE_DOWN_ROLLS = 2;
+export const DOUBLE_DOWN_WRONG_MULTIPLIER = 2;
+export const DOUBLE_DOWN_MIN_ENEMY_TIER = 'medium';
+export const DOUBLE_DOWN_KEY = 'q';
+export const BOSS_POWERUP_REWARD_COUNT = 1;
+export const CHESTS_PER_FLOOR_MIN = 1;
+export const CHESTS_PER_FLOOR_MAX = 2;
+export const STREAK_SHIELD_THRESHOLD = 5;
+
+// Review run and statistics
+export const REVIEW_CORRECT_NEEDED = 2;
+export const STATS_GRAPH_WINDOW = 50;
+
+// Enemy and equipment definitions (per-object properties, keyed by id).
+// Names and sprites are placeholders until the "unique enemies" step.
+export const ENEMY_DEFINITIONS = {
+  small: { id: 'small', name: 'Small enemy', tier: 'small', hits: 1, baseDamage: 1, sprite: 'placeholder' },
+  medium_a: { id: 'medium_a', name: 'Medium enemy A', tier: 'medium', hits: 2, baseDamage: 1, sprite: 'placeholder' },
+  medium_b: { id: 'medium_b', name: 'Medium enemy B', tier: 'medium', hits: 3, baseDamage: 1, sprite: 'placeholder' },
+  large: { id: 'large', name: 'Large enemy', tier: 'large', hits: 4, baseDamage: 2, sprite: 'placeholder' },
+  boss: { id: 'boss', name: 'Boss', tier: 'boss', hits: 8, baseDamage: 2, sprite: 'placeholder' },
+};
+
+export const WEAPON_DEFINITIONS = {
+  starter_sword: { id: 'starter_sword', name: 'Starter sword', damage: 1, missChance: 0.10, doubleChance: 0.05 },
+};
+
+export const ARMOR_DEFINITIONS = {
+  none: { id: 'none', name: 'No armor', dodgeChance: 0.0 },
+};
+
+export const POWERUP_DEFINITIONS = {
+  double_down: { id: 'double_down', name: 'Double-down' },
+};

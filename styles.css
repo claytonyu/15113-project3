@@ -1,0 +1,34 @@
+/* Placeholder styling for the step 1 quiz. --min-tap is set from config.js. */
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: #1e1b24;
+  color: #f2efe9;
+}
+
+#app {
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+button {
+  display: block;
+  width: 100%;
+  min-height: var(--min-tap);
+  margin: 0.5rem 0;
+  font-size: 1.1rem;
+  border: 2px solid #8a7fa0;
+  border-radius: 6px;
+  background: #2d2836;
+  color: inherit;
+  cursor: pointer;
+}
+
+button:hover,
+button:focus-visible {
+  background: #3d3649;
+}
+
+.correct { color: #7fd38a; }
+.wrong { color: #f08080; }
