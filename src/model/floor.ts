@@ -55,6 +55,8 @@ export interface Floor {
   doors: Door[];
   chests: Chest[];
   enemies: FloorEnemy[];
+  /** Required enemies at entry, before any are defeated. */
+  readonly requiredEnemyTotal: number;
   /** True when the floor has a boss-tier enemy (its boss room). */
   isBossFloor: boolean;
 }
@@ -148,6 +150,7 @@ export function parseFloor(definition: FloorDefinition, legend: EnemyLegend, opt
     doors,
     chests,
     enemies,
+    requiredEnemyTotal: enemies.filter(({ role }) => role === 'main').length,
     isBossFloor: enemies.some((placed) => placed.enemy.tier === 'boss'),
   };
 }

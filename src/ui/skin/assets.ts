@@ -15,7 +15,7 @@ export const art = {
   torch: new URL('./media/tile_0029.png', import.meta.url).href,
   gateClosed: new URL('./media/tile_0045.png', import.meta.url).href,
   gateOpen: new URL('./media/tile_0021.png', import.meta.url).href,
-  stairs: new URL('./media/tile_0009.png', import.meta.url).href,
+  exitBeacon: new URL('./media/exit-beacon.png', import.meta.url).href,
   chest: new URL('./media/tile_0089.png', import.meta.url).href,
   hero: new URL('./media/tile_0097.png', import.meta.url).href,
   crest: new URL('./media/tile_0102.png', import.meta.url).href,
@@ -33,6 +33,7 @@ export const enemyArt = {
 
 export const sound = {
   hit: new URL('./media/knifeSlice2.mp3', import.meta.url).href,
+  doubleHit: new URL('./media/metalPot2.mp3', import.meta.url).href,
   guard: new URL('./media/metalClick.mp3', import.meta.url).href,
   hurt: new URL('./media/dropLeather.mp3', import.meta.url).href,
   unlock: new URL('./media/metalLatch.mp3', import.meta.url).href,

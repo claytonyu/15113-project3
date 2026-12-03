@@ -1,5 +1,5 @@
 /* Question panel shared by the dungeon, review, and design preview. */
-.qv-prompt { margin: 0 0 0.8rem; font: 700 1.45rem/1.2 var(--display, Georgia, serif); }
+.qv-prompt { margin: 0 0 0.8rem; font: 700 clamp(1.5rem, 2.1vw, 1.9rem)/1.2 var(--display, Georgia, serif); }
 .qv-options { display: grid; gap: 0.35rem; }
 .qv button,
 .qv-input {
@@ -8,7 +8,7 @@
   min-height: var(--min-tap);
   margin: 0.2rem 0;
   /* At least 16px, or iOS zooms the page when the text box is focused. */
-  font-size: 1rem;
+  font-size: 1.125rem;
   border: 1px solid var(--line);
   background: var(--field);
   color: inherit;

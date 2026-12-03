@@ -3,7 +3,7 @@
  * Gameplay and learning rules live in src/gameplay and src/learning.
  * Questions use the reusable question view alongside the playfield.
  */
-import { DOUBLE_DOWN_KEY, MIN_TAP_TARGET_PX, POWERUP_DEFINITIONS, XP_PER_LEVEL } from './config.ts';
+import { DOUBLE_DOWN_KEY, MIN_TAP_TARGET_PX, POWERUP_DEFINITIONS, SPRINT_FLOORS, XP_PER_LEVEL } from './config.ts';
 import { SAMPLE_SET } from './data/sampleSet.ts';
 import { keyToDirection, tapToDirection } from './gameplay/input.ts';
 import { countMainEnemiesLeft } from './gameplay/movement.ts';
@@ -14,6 +14,7 @@ import type { ReviewRun } from './learning/reviewRun.ts';
 import type { SetStats } from './learning/stats.ts';
 import type { Direction } from './model/floor.ts';
 import { GameStorage } from './persistence/storage.ts';
+import { Announcements } from './ui/announcements.ts';
 import { describeOutcome, exitLockedText, formatHp } from './ui/feedback.ts';
 import { MapView } from './ui/mapView.ts';
 import { askQuestion } from './ui/questionView.ts';
@@ -66,6 +67,7 @@ const encounterHealth = getElement('encounter-health');
 const encounterFeedback = getElement('encounter-feedback');
 const floorGoal = getElement('floor-goal');
 const movementHint = getElement('movement-hint');
+const announcements = new Announcements(getElement('dungeon-banner'), getElement('banner-title'), getElement('banner-detail'));
 const soundButtons = [getElement<HTMLButtonElement>('title-sound'), getElement<HTMLButtonElement>('run-sound')];
 const cues = new GameCues();
 const storage = openStorage();
@@ -135,9 +137,23 @@ function finishHint(active: Run): void {
 
 /** Switches between the game's screens. */
 function showScreen(screen: HTMLElement): void {
+  if (screen !== dungeonScreen) announcements.clear();
   for (const each of [titleScreen, dungeonScreen, summaryScreen, reviewScreen, statsScreen]) {
     each.hidden = each !== screen;
   }
+}
+
+/** Matches the on-map exit counter with a plain-language next step. */
+function floorObjective(active: Run): string {
+  const remaining = countMainEnemiesLeft(active.floor);
+  if (remaining === 0) return 'Exit open · Take the exit';
+  return `Defeat ${remaining} marked ${remaining === 1 ? 'enemy' : 'enemies'} to open the exit`;
+}
+
+/** Shows the floor and its goal on entry, including the boss floor. */
+function announceFloor(active: Run): void {
+  const boss = active.floor.isBossFloor ? ' · Boss' : '';
+  announcements.show('floor', `Floor ${active.floorNumber}${boss}`, floorObjective(active));
 }
 
 /** Browsers may deny access to localStorage entirely. */
@@ -222,6 +238,7 @@ function openRun(mode: RunMode, checkpoint?: RunCheckpoint): void {
     : '';
   showScreen(dungeonScreen);
   refresh(run);
+  announceFloor(run);
   dungeonScreen.focus({ preventScroll: true });
 }
 
@@ -231,9 +248,7 @@ function step(active: Run, direction: Direction): void {
   if (result.type === 'exitLocked') {
     message.textContent = exitLockedText(result.mainEnemiesLeft);
   } else if (result.type === 'enemy') {
-    const { enemy, role } = result.enemy;
-    const name = role === 'review' ? 'Review wisp' : enemy.name;
-    message.textContent = `${name} attacks. ${enemy.hitsRemaining} ${enemy.hitsRemaining === 1 ? 'hit' : 'hits'} to defeat it.`;
+    message.textContent = '';
   } else if (result.type === 'door') {
     message.textContent = 'A locked door. Answer to open it.';
   } else if (result.type === 'chest') {
@@ -249,6 +264,12 @@ function step(active: Run, direction: Direction): void {
     encounterFeedback.textContent = '';
     playChallengeStart(active.pending);
     ask(active);
+    if (active.pending.kind === 'fight') {
+      const { enemy, role } = active.pending.target;
+      const name = role === 'review' ? 'Review wisp' : enemy.name;
+      const hits = enemy.hitsRemaining;
+      announcements.show('battle', name, `${hits} ${hits === 1 ? 'hit' : 'hits'} to defeat`);
+    }
   }
 }
 
@@ -309,14 +330,16 @@ function closeQuestion(): void {
 function resolveAnswer(active: Run, correct: boolean, simulate = false): void {
   if (presentingOutcome) return;
   const previousHp = active.player.hp;
+  const previousFloor = active.floorNumber;
+  announcements.clear('battle');
   const outcome = simulate ? active.debugAnswer(correct) : active.answer(correct);
-  if (outcome) void showAnswerOutcome(active, outcome, previousHp);
+  if (outcome) void showAnswerOutcome(active, outcome, previousHp, previousFloor);
 }
 
 const TERMINAL_IMPACT_HOLD_MS = 460;
 
 /** Leaves the current sprites on the map until all strikes have reached their targets. */
-async function showAnswerOutcome(active: Run, outcome: AnswerOutcome, previousHp: number): Promise<void> {
+async function showAnswerOutcome(active: Run, outcome: AnswerOutcome, previousHp: number, previousFloor: number): Promise<void> {
   cancelQuestionView?.();
   cancelQuestionView = null;
   questionPrompt.replaceChildren();
@@ -346,6 +369,7 @@ async function showAnswerOutcome(active: Run, outcome: AnswerOutcome, previousHp
     showSummary(active);
   } else if (!continuingFight) {
     closeQuestion();
+    if (active.floorNumber !== previousFloor) announceFloor(active);
   } else {
     encounterFeedback.textContent = result;
     if (active.player.inventory.length > 0) {
@@ -393,6 +417,7 @@ function debugMoveFloor(direction: FloorOffset): void {
   closeQuestion();
   message.textContent = `Entered floor ${run.floorNumber}.`;
   refresh(run);
+  announceFloor(run);
   if (run.pending) ask(run);
 }
 
@@ -426,7 +451,7 @@ function refresh(active: Run): void {
   streak.textContent = `Streak ${player.streak}${player.shieldActive ? ' · Shield' : ''}`;
   streak.classList.toggle('shield-ready', player.shieldActive);
   const required = countMainEnemiesLeft(active.floor);
-  const objective = required === 0 ? 'Exit unlocked' : `${required} required ${required === 1 ? 'enemy' : 'enemies'} left`;
+  const objective = floorObjective(active);
   if (floorGoal.textContent !== objective) floorGoal.textContent = objective;
   floorGoal.classList.toggle('exit-ready', required === 0);
   pauseButton.hidden = active.debug || !hasCheckpoint;
@@ -619,4 +644,5 @@ document.getElementById('app')?.style.setProperty('--min-tap', `${MIN_TAP_TARGET
 paint(getElement('title-crest'), 'crest');
 updateSoundButtons();
 getElement('set-name').textContent = `Question set: ${SAMPLE_SET.name}`;
+getElement('run-guide').textContent = `Study sprint: defeat the boss on floor ${SPRINT_FLOORS}. Endless: see how far you can descend.`;
 showTitle();

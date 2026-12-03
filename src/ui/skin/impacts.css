@@ -3,29 +3,31 @@
   position: absolute;
   z-index: 3;
   left: 50%;
-  top: 5%;
+  bottom: calc(70% + var(--popup-stack, 0) * 3rem);
   pointer-events: none;
-  padding: 0.12rem 0.38rem;
+  padding: 0.2rem 0.45rem;
   background: #1b1511;
   color: var(--ink);
   border: 1px solid currentColor;
   box-shadow: 0 2px 5px #000b;
-  font: 800 1.2rem/1.1 var(--label);
+  font: 800 clamp(1.5rem, 3vw, 2rem)/1 var(--label);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  animation: float-popup 920ms ease-out both;
+  animation: float-popup 1050ms ease-out both;
 }
-.health-popup + .health-popup { margin-inline-start: 1.05rem; }
 .health-popup--damage { color: #ff9d8e; }
 .health-popup--heal { color: #c4e9a4; }
-.health-popup--neutral { color: #f1d5aa; font-size: 0.9rem; }
+.health-popup--neutral { color: #f1d5aa; font-size: 1.15rem; }
+.health-popup--critical { text-align: center; color: #ffdb84; border-width: 2px; }
+.health-popup-caption { display: block; font-size: 0.8rem; margin-bottom: 0.2rem; }
+.health-popup--miss { color: #f1e6d1; border-style: dashed; font-size: 1.4rem; }
 
 @keyframes float-popup {
-  0% { transform: translate(-50%, 0); }
-  30%, 76% { transform: translate(-50%, -75%); }
-  100% { transform: translate(-50%, -105%); opacity: 0; }
+  0% { transform: translate(-50%, 5px); }
+  30%, 76% { transform: translate(-50%, -5px); }
+  100% { transform: translate(-50%, -15px); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .health-popup { transform: translate(-50%, -35%); animation-name: hold-popup; }
+  .health-popup { transform: translateX(-50%); animation-name: hold-popup; }
 }
 @keyframes hold-popup { to { visibility: hidden; } }

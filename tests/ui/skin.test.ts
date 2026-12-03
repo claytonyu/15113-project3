@@ -5,25 +5,38 @@ import { test } from 'node:test';
 import { ENEMY_DEFINITIONS, POWERUP_DEFINITIONS, STREAK_SHIELD_THRESHOLD } from '../../src/config.ts';
 import { ENEMY_LEGEND } from '../../src/data/floors.ts';
 import { Run } from '../../src/gameplay/run.ts';
-import { parseFloor } from '../../src/model/floor.ts';
+import { parseFloor, tileAt } from '../../src/model/floor.ts';
 import { Powerup } from '../../src/model/gameObjects.ts';
-import { art, enemyArt, sound } from '../../src/ui/skin/assets.ts';
+import { enemyArt, sound } from '../../src/ui/skin/assets.ts';
 import { challengeCue } from '../../src/ui/skin/cues.ts';
 import { combatImpacts, healthPopup, lunge } from '../../src/ui/skin/impacts.ts';
-import { terrainArt } from '../../src/ui/skin/terrain.ts';
+import { terrainAppearance } from '../../src/ui/skin/terrain.ts';
 
 const room = {
   id: 'skin-test',
   map: ['#######', '#@m...#', '#....>#', '#######'],
 };
 
-test('the four room corners turn into the adjoining wall edges', () => {
-  const floor = parseFloor(room, ENEMY_LEGEND);
-  const edge = (x: number, y: number) => terrainArt(floor, { x, y });
-  assert.deepEqual([edge(0, 0), edge(1, 0), edge(6, 0)], ['northWest', 'north', 'northEast']);
-  assert.deepEqual([edge(0, 1), edge(6, 1)], ['west', 'east']);
-  assert.deepEqual([edge(0, 3), edge(1, 3), edge(6, 3)], ['southWest', 'south', 'southEast']);
-  assert.match(art.southWest, /tile_0025\.png$/);
+test('decorative masonry closes all four corners without replacing logical void tiles', () => {
+  const floor = parseFloor({ ...room, map: [' ##### ', '#@m...#', '#....>#', ' ##### '] }, ENEMY_LEGEND);
+  for (const [x, y, round] of [[0, 0, 'nw'], [6, 0, 'ne'], [0, 3, 'sw'], [6, 3, 'se']] as const) {
+    const position = { x, y };
+    assert.equal(tileAt(floor, position), 'void');
+    assert.equal(terrainAppearance(floor, position)?.masonry?.round, round);
+  }
+  assert.deepEqual(terrainAppearance(floor, { x: 1, y: 0 })?.masonry?.exposed, ['north', 'south']);
+});
+
+test('masonry does not draw a seam across a connected corridor junction, in either direction', () => {
+  const map = ['             ', ' #####       ', '#@m...#####  ', '#..........# ', '#.....#...># ', ' ##### ###   '];
+  const check = (rows: string[], x: number, side: 'east' | 'west') => {
+    const floor = parseFloor({ ...room, map: rows }, ENEMY_LEGEND);
+    const boundary = terrainAppearance(floor, { x, y: 2 });
+    assert.equal(boundary?.art, 'wallFace');
+    assert.equal(boundary?.masonry?.exposed.includes(side), false);
+  };
+  check(map, 6, 'east');
+  check(map.map((row) => [...row].reverse().join('')), 6, 'west');
 });
 
 test('enemy and review sprites resolve to distinct local pixel art', () => {
@@ -72,9 +85,11 @@ test('double-down yields one lunge cue per roll and caps overkill at the remaini
   assert.equal(outcome.kind, 'fight');
   assert.equal(outcome.combat.enemyDefeated, true);
   assert.deepEqual(combatImpacts(outcome.combat, run.player.hp), [
-    { popup: { text: 'Miss', tone: 'neutral' }, sound: 'miss', damage: 0 },
-    { popup: { text: '−1', tone: 'damage' }, sound: 'hit', damage: 1 },
+    { popup: { text: 'MISS', tone: 'miss' }, sound: 'miss', damage: 0 },
+    { popup: { text: '−1', tone: 'critical', caption: 'DOUBLE HIT' }, sound: 'doubleHit', damage: 1 },
   ]);
+  assert.equal(run.floor.requiredEnemyTotal, 1);
+  assert.equal(run.floor.enemies.length, 0);
 });
 
 test('a potion popup shows actual health restored, including a half point', () => {

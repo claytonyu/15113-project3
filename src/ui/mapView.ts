@@ -7,10 +7,10 @@
  */
 import { MIN_TAP_TARGET_PX } from '../config.ts';
 import { cameraOffset } from './camera.ts';
-import { isFloorClear } from '../gameplay/movement.ts';
+import { countMainEnemiesLeft } from '../gameplay/movement.ts';
 import { samePosition, type Floor, type FloorEnemy, type Position } from '../model/floor.ts';
 import { enemyArt, paint, type ArtKey } from './skin/assets.ts';
-import { terrainArt } from './skin/terrain.ts';
+import { terrainAppearance } from './skin/terrain.ts';
 import { lunge, mountPopup, type Popup } from './skin/impacts.ts';
 import './mapView.css';
 
@@ -60,13 +60,13 @@ export class MapView {
   /** Keeps the terrain in place while moving the camera and refreshing actors. */
   render(floor: Floor): void {
     if (floor !== this.floor) this.drawTerrain(floor);
-    const exitOpen = isFloorClear(floor);
+    const requiredLeft = countMainEnemiesLeft(floor);
     for (const old of this.grid.querySelectorAll('.thing')) {
       old.parentElement?.removeAttribute('title');
       old.remove();
     }
     this.tiles.forEach((row, y) => row.forEach((tile, x) => {
-      const thing = this.thingAt(floor, { x, y }, exitOpen);
+      const thing = this.thingAt(floor, { x, y }, requiredLeft);
       if (thing) {
         tile.title = thing.title;
         tile.append(thing);
@@ -127,8 +127,13 @@ export class MapView {
       cell.className = `tile tile-${tile}`;
       cell.dataset.x = String(x);
       cell.dataset.y = String(y);
-      const asset = terrainArt(floor, { x, y });
-      if (asset) paint(cell, asset);
+      const appearance = terrainAppearance(floor, { x, y });
+      if (appearance) paint(cell, appearance.art);
+      if (appearance?.masonry) {
+        const { exposed, round } = appearance.masonry;
+        cell.classList.add('tile-masonry', ...exposed.map((edge) => `masonry-edge-${edge}`));
+        if (round) cell.dataset.corner = round;
+      }
       fragment.append(cell);
       return cell;
     }));
@@ -136,7 +141,7 @@ export class MapView {
   }
 
   /** Draws the actor or object that occupies a map tile. */
-  private thingAt(floor: Floor, position: Position, exitOpen: boolean): HTMLElement | null {
+  private thingAt(floor: Floor, position: Position, requiredLeft: number): HTMLElement | null {
     if (samePosition(floor.player, position)) {
       return marker('player', 'You', 'hero');
     }
@@ -152,7 +157,7 @@ export class MapView {
       return marker('chest', 'Locked chest', 'chest');
     }
     if (samePosition(floor.exit, position)) {
-      return exitOpen ? marker('exit', 'Exit', 'stairs') : marker('exit exit-locked', 'Exit (locked)', 'stairs');
+      return exitMarker(floor.requiredEnemyTotal, requiredLeft);
     }
     if (samePosition(floor.entrance, position)) {
       return marker('entrance', 'Entrance');
@@ -174,8 +179,21 @@ export class MapView {
       this.powerupSlot.querySelector('button:not([hidden])') ? this.leftInset : 0,
     );
     const y = cameraOffset(center.y * this.tileSize + half, this.floor.height * this.tileSize, this.root.clientHeight);
-    this.grid.style.transform = `translate(${x}px, ${y}px)`;
+    this.grid.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
   }
+}
+
+/** Gives the exit a visible progress counter and its current state. */
+function exitMarker(total: number, remaining: number): HTMLElement {
+  const defeated = total - remaining;
+  const open = remaining === 0;
+  const title = `Exit ${open ? 'open' : 'locked'}. ${defeated} of ${total} required enemies defeated.`;
+  const exit = marker(open ? 'exit exit-open' : 'exit exit-locked', title, 'exitBeacon');
+  const count = document.createElement('span');
+  count.className = 'exit-progress';
+  count.textContent = open ? `${defeated}/${total} · OPEN` : `${defeated}/${total}`;
+  exit.append(count);
+  return exit;
 }
 
 /** Uses a distinct sprite for review encounters even when they share an enemy definition. */

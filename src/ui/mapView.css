@@ -37,11 +37,35 @@
   box-sizing: border-box;
   cursor: pointer;
 }
-.tile-wall, .tile-floor, .thing {
+.tile-masonry, .tile-floor, .thing {
   background: var(--art) center / 100% 100% no-repeat;
   image-rendering: pixelated;
 }
-.tile-wall { filter: var(--masonry); }
+.tile-masonry {
+  --edge-n: 0;
+  --edge-e: 0;
+  --edge-s: 0;
+  --edge-w: 0;
+  filter: var(--masonry);
+  box-shadow: inset 0 var(--edge-n) #adb9c2, inset var(--edge-e) 0 #485463,
+    inset 0 var(--edge-s) #323b49, inset var(--edge-w) 0 #84919e;
+}
+.masonry-edge-north { --edge-n: 4px; }
+.masonry-edge-east { --edge-e: -4px; }
+.masonry-edge-south { --edge-s: -5px; }
+.masonry-edge-west { --edge-w: 4px; }
+.tile-masonry[data-corner="nw"] {
+  clip-path: polygon(0 24%, 8% 24%, 8% 12%, 17% 12%, 17% 0, 100% 0, 100% 100%, 0 100%);
+}
+.tile-masonry[data-corner="ne"] {
+  clip-path: polygon(0 0, 83% 0, 83% 12%, 92% 12%, 92% 24%, 100% 24%, 100% 100%, 0 100%);
+}
+.tile-masonry[data-corner="sw"] {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 17% 100%, 17% 88%, 8% 88%, 8% 76%, 0 76%);
+}
+.tile-masonry[data-corner="se"] {
+  clip-path: polygon(0 0, 100% 0, 100% 76%, 92% 76%, 92% 88%, 83% 88%, 83% 100%, 0 100%);
+}
 .tile-floor { background-color: var(--ground-tint); background-blend-mode: multiply; }
 
 .thing {
@@ -68,8 +92,32 @@
 .defeated-sprite { animation: fade-enemy 220ms ease-out both; }
 @keyframes fade-enemy { to { opacity: 0; } }
 .door-open { opacity: 0.7; }
-.exit { filter: drop-shadow(0 0 5px #b9c6a4aa); }
-.exit.exit-locked { filter: grayscale(0.7) brightness(0.65); }
+.exit { z-index: 1; }
+.exit::before {
+  content: '';
+  position: absolute;
+  inset: 9%;
+  z-index: -1;
+  border-radius: 35%;
+  box-shadow: 0 0 1rem 0.2rem #98caa65c;
+}
+.exit-open::before {
+  box-shadow: 0 0 1.2rem 0.35rem #c3edbca6;
+  animation: exit-glow 1.8s ease-in-out infinite alternate;
+}
+.exit-progress {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 0.15rem 0.35rem;
+  background: #1a1815;
+  color: var(--ink);
+  border: 1px solid var(--gold);
+  font: 800 1rem var(--label);
+}
+.exit-open .exit-progress { color: #c4e9a4; border-color: #c4e9a4; }
 .exit-locked::after {
   content: 'LOCKED';
   position: absolute;
@@ -77,14 +125,16 @@
   padding: 0.12rem;
   background: var(--field);
   color: var(--ink);
-  font: bold 0.58rem var(--label);
+  font: bold 0.7rem var(--label);
   text-align: center;
 }
+@keyframes exit-glow { from { opacity: 0.55; } to { opacity: 1; } }
 .entrance { inset: 24%; border: 2px dashed #e5d7be80; }
 
 @media (prefers-reduced-motion: reduce) {
   .map-grid { transition: none; }
   .defeated-sprite { animation-duration: 1ms; }
+  .exit-open::before { animation: none; }
 }
 
 /* Holds the powerup buttons over the map's left edge, so they take no width from it. */

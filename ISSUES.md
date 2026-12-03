@@ -27,8 +27,8 @@ Recorded in the spec as "Proposed" by agents:
 - **Unconfirmed values:** every parameter marked "Proposed" in `PARAMETERS.md`.
 
 ## Testing and technical
-- **Never played in a real browser.** Puppeteer's test browser times out loading the page, while `curl` loads it instantly. It's unknown whether the cause is the tool or the game. Run `npm run dev` to find out.
-- **No automated tests** for `src/main.ts`, `src/ui/questionView.ts`, or `src/ui/mapView.ts` (DOM code).
+- **Browser playtest:** Puppeteer's test browser verified floor entry, combat, the exit, and descent on desktop. It also checked touch movement and the encounter panel at a phone viewport. Physical phone keyboard behavior remains to be tested.
+- **No committed browser suite** for `src/main.ts`, `src/ui/questionView.ts`, or `src/ui/mapView.ts` (DOM code).
 - **Mobile keyboard** behavior is untested on a real phone.
 - **Hosting:** `.github/workflows/ci.yml` tests and builds but doesn't deploy to GitHub Pages. There is no `vite.config.ts` with `base: '/15113-project3/'` yet.
 - **Code layout:** `src/model/` still mixes learning (`question.ts`) and gameplay (`floor.ts`, `gameObjects.ts`).

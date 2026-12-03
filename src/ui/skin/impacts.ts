@@ -5,7 +5,8 @@ import type { SoundKey } from './assets.ts';
 
 export interface Popup {
   text: string;
-  tone: 'damage' | 'heal' | 'neutral';
+  tone: 'damage' | 'heal' | 'neutral' | 'critical' | 'miss';
+  caption?: string;
 }
 
 export interface CombatImpact {
@@ -23,9 +24,19 @@ export function healthPopup(delta: number): Popup | undefined {
 /** Displays a popup independently of the actor, and removes it when it finishes. */
 export function mountPopup(anchor: HTMLElement | undefined, popup: Popup | undefined): void {
   if (!anchor || !popup) return;
+  const previous = anchor.querySelectorAll<HTMLElement>(':scope > .health-popup');
+  previous.forEach((node, index) => {
+    node.style.setProperty('--popup-stack', String(previous.length - index));
+  });
   const badge = document.createElement('span');
   badge.className = `health-popup health-popup--${popup.tone}`;
-  badge.textContent = popup.text;
+  if (popup.caption) {
+    const caption = document.createElement('span');
+    caption.className = 'health-popup-caption';
+    caption.textContent = popup.caption;
+    badge.append(caption);
+  }
+  badge.append(popup.text);
   badge.setAttribute('aria-hidden', 'true');
   badge.addEventListener('animationend', () => badge.remove(), { once: true });
   anchor.append(badge);
@@ -36,11 +47,12 @@ export function combatImpacts(combat: CombatResult, previousHp: number): CombatI
   if (combat.correct) {
     return combat.rolls.map((roll, index) => {
       const damage = combat.strikeDamage[index] ?? 0;
-      return {
-        popup: healthPopup(-damage) ?? { text: roll === 'miss' ? 'Miss' : '0', tone: 'neutral' },
-        sound: roll === 'miss' ? 'miss' : 'hit',
-        damage,
-      };
+      if (roll === 'miss') return { popup: { text: 'MISS', tone: 'miss' }, sound: 'miss', damage };
+      const loss = healthPopup(-damage) ?? { text: '0', tone: 'neutral' };
+      if (roll === 'double') {
+        return { popup: { text: loss.text, tone: 'critical', caption: 'DOUBLE HIT' }, sound: 'doubleHit', damage };
+      }
+      return { popup: loss, sound: 'hit', damage };
     });
   }
   const damage = Math.min(combat.hpLost, previousHp);

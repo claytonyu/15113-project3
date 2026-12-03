@@ -62,6 +62,7 @@ Each step lists what to read. Everything else can be skipped. Files are in `spec
    - Read: Platform (above); `LEARNING.md` > Statistics; `PARAMETERS.md` > Review run and statistics.
 8. **Unique enemies, backgrounds, and UI polish:** real enemy definitions and pixel art added as data, HUD, feedback animations, sound, and the mobile layout.
    - Teach movement and the first encounter, keep the floor objective visible, and put combat health, results, and the next action in one panel.
+   - Announce floor entry and battle starts, show defeated/required enemies above a glowing exit, and draw connected walls with rounded outside corners.
    - Animate every strike, including misses, and show signed health changes at impact. Reuse the same feedback for healing. Add footsteps and distinct sounds when first facing a door, chest, or enemy.
    - Read: `GAMEPLAY.md` > UI and Game Feel, Game Object Model; `PARAMETERS.md` > Enemy and equipment definitions.
 
