@@ -15,17 +15,17 @@ import {
   REVIEW_ENEMY_HEAL,
   STREAK_SHIELD_THRESHOLD,
   XP_PER_CORRECT_ANSWER,
-} from '../src/config.ts';
-import { ENEMY_LEGEND } from '../src/data/floors.ts';
-import { generateFloor } from '../src/gameplay/floorGeneration.ts';
-import { stepFrom } from '../src/gameplay/movement.ts';
-import { Run } from '../src/gameplay/run.ts';
-import type { QuizSession } from '../src/learning/quizSession.ts';
-import { createSetStats, mostMissedQuestions, recordEncounter } from '../src/learning/stats.ts';
-import { parseFloor, samePosition, tileAt, type Direction, type Floor, type Position } from '../src/model/floor.ts';
-import { Armor, Powerup } from '../src/model/gameObjects.ts';
-import type { Question, QuestionSet } from '../src/model/question.ts';
-import { seededRng } from './helpers/seededRng.ts';
+} from '../../src/config.ts';
+import { ENEMY_LEGEND } from '../../src/data/floors.ts';
+import { generateFloor } from '../../src/gameplay/floorGeneration.ts';
+import { stepFrom } from '../../src/gameplay/movement.ts';
+import { Run } from '../../src/gameplay/run.ts';
+import type { QuizSession } from '../../src/learning/quizSession.ts';
+import { createSetStats, mostMissedQuestions, recordEncounter } from '../../src/learning/stats.ts';
+import { parseFloor, samePosition, tileAt, type Direction, type Floor, type Position } from '../../src/model/floor.ts';
+import { Armor, Powerup } from '../../src/model/gameObjects.ts';
+import type { Question, QuestionSet } from '../../src/model/question.ts';
+import { seededRng } from '../helpers/seededRng.ts';
 
 const directions: Direction[] = ['up', 'right', 'down', 'left'];
 

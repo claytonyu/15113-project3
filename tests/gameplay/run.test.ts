@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ENEMY_DEFINITIONS, FLOOR_CLEAR_HEAL, PLAYER_START_HP, SPRINT_FLOORS, WEAPON_DEFINITIONS } from '../src/config.ts';
-import { wrongAnswerDamage } from '../src/gameplay/combat.ts';
-import { Run, type AnswerOutcome } from '../src/gameplay/run.ts';
-import { Enemy } from '../src/model/gameObjects.ts';
-import type { FloorDefinition } from '../src/model/floor.ts';
+import { ENEMY_DEFINITIONS, FLOOR_CLEAR_HEAL, PLAYER_START_HP, SPRINT_FLOORS, WEAPON_DEFINITIONS } from '../../src/config.ts';
+import { wrongAnswerDamage } from '../../src/gameplay/combat.ts';
+import { Run, type AnswerOutcome } from '../../src/gameplay/run.ts';
+import { Enemy } from '../../src/model/gameObjects.ts';
+import type { FloorDefinition } from '../../src/model/floor.ts';
 
 // A draw at or above both weapon chances, so every correct answer is a plain hit
 // and the starting armor (0% dodge) never dodges.

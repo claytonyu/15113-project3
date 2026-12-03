@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MC_OPTION_COUNT } from '../src/config.ts';
-import { SAMPLE_SET } from '../src/data/sampleSet.ts';
-import { normalizeAnswer } from '../src/learning/multipleChoice.ts';
+import { MC_OPTION_COUNT } from '../../src/config.ts';
+import { SAMPLE_SET } from '../../src/data/sampleSet.ts';
+import { normalizeAnswer } from '../../src/learning/multipleChoice.ts';
 
 test('sample set has an id, a name and questions', () => {
   assert.equal(typeof SAMPLE_SET.id, 'string');

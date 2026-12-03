@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CORRECT_TO_TYPED, MC_OPTION_COUNT } from '../src/config.ts';
-import { QuizSession, type AskedQuestion } from '../src/learning/quizSession.ts';
-import type { Rng } from '../src/shared/random.ts';
-import { createSetStats, recordEncounter } from '../src/learning/stats.ts';
-import type { QuestionSet } from '../src/model/question.ts';
-import { SAMPLE_SET } from '../src/data/sampleSet.ts';
+import { CORRECT_TO_TYPED, MC_OPTION_COUNT } from '../../src/config.ts';
+import { QuizSession, type AskedQuestion } from '../../src/learning/quizSession.ts';
+import type { Rng } from '../../src/shared/random.ts';
+import { createSetStats, recordEncounter } from '../../src/learning/stats.ts';
+import type { QuestionSet } from '../../src/model/question.ts';
+import { SAMPLE_SET } from '../../src/data/sampleSet.ts';
 
 const ONE_QUESTION: QuestionSet = {
   id: 'one',

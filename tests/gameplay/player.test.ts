@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Player } from '../src/gameplay/player.ts';
-import { Armor, Weapon } from '../src/model/gameObjects.ts';
+import { Player } from '../../src/gameplay/player.ts';
+import { Armor, Weapon } from '../../src/model/gameObjects.ts';
 import {
   ARMOR_DEFINITIONS,
   FLOOR_CLEAR_HEAL,
@@ -12,7 +12,7 @@ import {
   STREAK_SHIELD_THRESHOLD,
   WEAPON_DEFINITIONS,
   XP_PER_LEVEL,
-} from '../src/config.ts';
+} from '../../src/config.ts';
 
 test('a new player starts with full HP, level 1, starter equipment, and nothing else', () => {
   const player = new Player();

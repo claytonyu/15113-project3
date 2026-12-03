@@ -18,14 +18,14 @@ import {
   FLOOR_WIDTH_TILES,
   OPTIONAL_ROOMS_MAX,
   OPTIONAL_ROOMS_MIN,
-} from '../src/config.ts';
-import { ENEMY_LEGEND } from '../src/data/floors.ts';
-import { generateFloor } from '../src/gameplay/floorGeneration.ts';
-import { validateFloor } from '../src/gameplay/floorValidation.ts';
-import { carveFloorLayout, roomCenterY } from '../src/gameplay/floorLayout.ts';
-import { stepFrom } from '../src/gameplay/movement.ts';
-import { parseFloor, tileAt, type Floor, type Position } from '../src/model/floor.ts';
-import { seededRng } from './helpers/seededRng.ts';
+} from '../../src/config.ts';
+import { ENEMY_LEGEND } from '../../src/data/floors.ts';
+import { generateFloor } from '../../src/gameplay/floorGeneration.ts';
+import { validateFloor } from '../../src/gameplay/floorValidation.ts';
+import { carveFloorLayout, roomCenterY } from '../../src/gameplay/floorLayout.ts';
+import { stepFrom } from '../../src/gameplay/movement.ts';
+import { parseFloor, tileAt, type Floor, type Position } from '../../src/model/floor.ts';
+import { seededRng } from '../helpers/seededRng.ts';
 
 const DIRECTIONS = ['up', 'down', 'left', 'right'] as const;
 const SAMPLE_COUNT = 100;

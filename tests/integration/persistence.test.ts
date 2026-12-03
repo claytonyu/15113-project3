@@ -1,13 +1,13 @@
 /** Exercises the storage adapter and real run/quiz transitions without a browser. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { POWERUP_DEFINITIONS } from '../src/config.ts';
-import { SAMPLE_SET } from '../src/data/sampleSet.ts';
-import { Run, type RunOptions } from '../src/gameplay/run.ts';
-import type { QuizSession } from '../src/learning/quizSession.ts';
-import { createSetStats, recordEncounter } from '../src/learning/stats.ts';
-import { Armor, Powerup, Weapon } from '../src/model/gameObjects.ts';
-import { GameStorage, type KeyValueStorage } from '../src/persistence/storage.ts';
+import { POWERUP_DEFINITIONS } from '../../src/config.ts';
+import { SAMPLE_SET } from '../../src/data/sampleSet.ts';
+import { Run, type RunOptions } from '../../src/gameplay/run.ts';
+import type { QuizSession } from '../../src/learning/quizSession.ts';
+import { createSetStats, recordEncounter } from '../../src/learning/stats.ts';
+import { Armor, Powerup, Weapon } from '../../src/model/gameObjects.ts';
+import { GameStorage, type KeyValueStorage } from '../../src/persistence/storage.ts';
 
 class MemoryStorage implements KeyValueStorage {
   readonly data = new Map<string, string>();

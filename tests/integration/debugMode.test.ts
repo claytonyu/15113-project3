@@ -9,12 +9,12 @@ import {
   FLOOR_QUESTIONS_MIN,
   STREAK_SHIELD_THRESHOLD,
   XP_PER_CORRECT_ANSWER,
-} from '../src/config.ts';
-import { wrongAnswerDamage } from '../src/gameplay/combat.ts';
-import { Run } from '../src/gameplay/run.ts';
-import type { FloorDefinition } from '../src/model/floor.ts';
-import { Armor } from '../src/model/gameObjects.ts';
-import { seededRng } from './helpers/seededRng.ts';
+} from '../../src/config.ts';
+import { wrongAnswerDamage } from '../../src/gameplay/combat.ts';
+import { Run } from '../../src/gameplay/run.ts';
+import type { FloorDefinition } from '../../src/model/floor.ts';
+import { Armor } from '../../src/model/gameObjects.ts';
+import { seededRng } from '../helpers/seededRng.ts';
 
 /** Builds a deterministic floor with one walkable row. */
 function floor(id: string, tiles: string): FloorDefinition {

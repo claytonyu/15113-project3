@@ -31,7 +31,7 @@ Recorded in the spec as "Proposed" by agents:
 - **No automated tests** for `src/main.ts`, `src/ui/questionView.ts`, or `src/ui/mapView.ts` (DOM code).
 - **Mobile keyboard** behavior is untested on a real phone.
 - **Hosting:** `.github/workflows/ci.yml` tests and builds but doesn't deploy to GitHub Pages. There is no `vite.config.ts` with `base: '/15113-project3/'` yet.
-- **Code layout:** `src/model/` still mixes learning (`question.ts`) and gameplay (`floor.ts`, `gameObjects.ts`). `tests/` is flat.
+- **Code layout:** `src/model/` still mixes learning (`question.ts`) and gameplay (`floor.ts`, `gameObjects.ts`).
 - **Leftovers in `/tmp`:** `df-playtest/` (test browser and profile), `df-smoke/`, `df-build/`, `chrome-shot/`.
 
 ## Your design decisions (not in the spec)

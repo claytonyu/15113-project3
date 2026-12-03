@@ -6,11 +6,11 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BOSS_FLOOR_INTERVAL, CORRECT_TO_TYPED, FLOOR_CLEAR_HEAL, LEVEL_UP_MAX_HP_GAIN, SPRINT_FLOORS } from '../src/config.ts';
-import { countMainEnemiesLeft, stepFrom } from '../src/gameplay/movement.ts';
-import { Run, type Interaction, type RunMode } from '../src/gameplay/run.ts';
-import { samePosition, tileAt, type Direction, type Floor, type Position } from '../src/model/floor.ts';
-import { seededRng } from './helpers/seededRng.ts';
+import { BOSS_FLOOR_INTERVAL, CORRECT_TO_TYPED, FLOOR_CLEAR_HEAL, LEVEL_UP_MAX_HP_GAIN, SPRINT_FLOORS } from '../../src/config.ts';
+import { countMainEnemiesLeft, stepFrom } from '../../src/gameplay/movement.ts';
+import { Run, type Interaction, type RunMode } from '../../src/gameplay/run.ts';
+import { samePosition, tileAt, type Direction, type Floor, type Position } from '../../src/model/floor.ts';
+import { seededRng } from '../helpers/seededRng.ts';
 
 const DIRECTIONS: Direction[] = ['up', 'down', 'left', 'right'];
 const WRONG_ANSWER = 'zzzz-not-an-answer';

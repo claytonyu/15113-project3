@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ANSWER_LOG_MAX, CORRECT_TO_TYPED, STATS_GRAPH_WINDOW } from '../src/config.ts';
-import { createSetStats, formatFor, progressFor, recentAccuracy, recordEncounter } from '../src/learning/stats.ts';
+import { ANSWER_LOG_MAX, CORRECT_TO_TYPED, STATS_GRAPH_WINDOW } from '../../src/config.ts';
+import { createSetStats, formatFor, progressFor, recentAccuracy, recordEncounter } from '../../src/learning/stats.ts';
 
 test('new stats are empty and unseen questions get the default progress', () => {
   const stats = createSetStats();

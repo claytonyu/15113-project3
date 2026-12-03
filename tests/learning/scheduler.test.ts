@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SR_RECENCY_WEIGHT, SR_WRONG_WEIGHT } from '../src/config.ts';
-import { pickNextQuestion, questionWeight } from '../src/learning/scheduler.ts';
-import { createSetStats, recordEncounter } from '../src/learning/stats.ts';
-import type { Question } from '../src/model/question.ts';
+import { SR_RECENCY_WEIGHT, SR_WRONG_WEIGHT } from '../../src/config.ts';
+import { pickNextQuestion, questionWeight } from '../../src/learning/scheduler.ts';
+import { createSetStats, recordEncounter } from '../../src/learning/stats.ts';
+import type { Question } from '../../src/model/question.ts';
 
 function q(id: string): Question {
   return { id, prompt: `Prompt ${id}`, answers: [id] };

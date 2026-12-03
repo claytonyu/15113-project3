@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ENEMY_DEFINITIONS } from '../src/config.ts';
-import { parseFloor, type EnemyLegend } from '../src/model/floor.ts';
+import { ENEMY_DEFINITIONS } from '../../src/config.ts';
+import { parseFloor, type EnemyLegend } from '../../src/model/floor.ts';
 import {
   countMainEnemiesLeft,
   defeatEnemy,
@@ -9,7 +9,7 @@ import {
   movePlayer,
   stepFrom,
   unlockDoor,
-} from '../src/gameplay/movement.ts';
+} from '../../src/gameplay/movement.ts';
 
 const legend: EnemyLegend = {
   s: { definition: ENEMY_DEFINITIONS.small, role: 'main' },

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DOUBLE_DOWN_KEY } from '../src/config.ts';
-import { keyToDirection, tapToDirection } from '../src/gameplay/input.ts';
+import { DOUBLE_DOWN_KEY } from '../../src/config.ts';
+import { keyToDirection, tapToDirection } from '../../src/gameplay/input.ts';
 
 test('WASD and arrow keys map to directions', () => {
   assert.equal(keyToDirection('w'), 'up');

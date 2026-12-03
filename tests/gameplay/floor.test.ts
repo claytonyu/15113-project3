@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ENEMY_DEFINITIONS } from '../src/config.ts';
-import { Enemy } from '../src/model/gameObjects.ts';
-import { parseFloor, tileAt, type EnemyLegend } from '../src/model/floor.ts';
+import { ENEMY_DEFINITIONS } from '../../src/config.ts';
+import { Enemy } from '../../src/model/gameObjects.ts';
+import { parseFloor, tileAt, type EnemyLegend } from '../../src/model/floor.ts';
 
 const legend: EnemyLegend = {
   s: { definition: ENEMY_DEFINITIONS.small, role: 'main' },

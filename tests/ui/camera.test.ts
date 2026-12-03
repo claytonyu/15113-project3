@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cameraOffset } from '../src/ui/camera.ts';
+import { cameraOffset } from '../../src/ui/camera.ts';
 
 test('the camera centers the target when the map is larger than the view', () => {
   // Map 1000px, view 400px, target at 500px: map shifts so 500 lands at 200.

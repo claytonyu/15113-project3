@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FUZZY_MAX_EDIT_RATIO } from '../src/config.ts';
-import { editDistance, isFuzzyMatch, normalizeTyped, type FuzzyOptions } from '../src/learning/fuzzy.ts';
-import type { Question } from '../src/model/question.ts';
+import { FUZZY_MAX_EDIT_RATIO } from '../../src/config.ts';
+import { editDistance, isFuzzyMatch, normalizeTyped, type FuzzyOptions } from '../../src/learning/fuzzy.ts';
+import type { Question } from '../../src/model/question.ts';
 
 function q(...answers: [string, ...string[]]): Question {
   return { id: 'q', prompt: 'Prompt', answers };

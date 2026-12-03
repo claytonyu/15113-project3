@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { depthDamageBonus, resolveAnswer, rollWeapon, wrongAnswerDamage } from '../src/gameplay/combat.ts';
-import { Player } from '../src/gameplay/player.ts';
-import type { Rng } from '../src/shared/random.ts';
-import { Armor, Enemy, Weapon } from '../src/model/gameObjects.ts';
+import { depthDamageBonus, resolveAnswer, rollWeapon, wrongAnswerDamage } from '../../src/gameplay/combat.ts';
+import { Player } from '../../src/gameplay/player.ts';
+import type { Rng } from '../../src/shared/random.ts';
+import { Armor, Enemy, Weapon } from '../../src/model/gameObjects.ts';
 import {
   ARMOR_DEFINITIONS,
   DEPTH_DAMAGE_STEP,
@@ -13,7 +13,7 @@ import {
   WEAPON_DEFINITIONS,
   XP_PER_CORRECT_ANSWER,
   XP_PER_LEVEL,
-} from '../src/config.ts';
+} from '../../src/config.ts';
 
 /** Returns the given values in order and fails the test if combat draws more than expected. */
 function sequence(...values: number[]): Rng & { remaining: () => number } {

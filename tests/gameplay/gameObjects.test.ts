@@ -1,14 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ENEMY_TIERS, isTierAtLeast, Enemy, Weapon, Armor, Powerup } from '../src/model/gameObjects.ts';
-import type { EnemyDefinition, WeaponDefinition, ArmorDefinition } from '../src/model/gameObjects.ts';
+import { ENEMY_TIERS, isTierAtLeast, Enemy, Weapon, Armor, Powerup } from '../../src/model/gameObjects.ts';
+import type { EnemyDefinition, WeaponDefinition, ArmorDefinition } from '../../src/model/gameObjects.ts';
 import {
   ENEMY_DEFINITIONS,
   WEAPON_DEFINITIONS,
   ARMOR_DEFINITIONS,
   POWERUP_DEFINITIONS,
   DOUBLE_DOWN_MIN_ENEMY_TIER,
-} from '../src/config.ts';
+} from '../../src/config.ts';
 
 test('tiers are ordered small < medium < large < boss', () => {
   assert.deepEqual(ENEMY_TIERS, ['small', 'medium', 'large', 'boss']);
