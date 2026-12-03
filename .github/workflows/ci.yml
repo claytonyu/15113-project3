@@ -1,4 +1,4 @@
-name: CI - Run Tests and Build
+name: CI - Run Tests
 
 on: [push, pull_request]
 
