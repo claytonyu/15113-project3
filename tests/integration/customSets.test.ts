@@ -32,6 +32,20 @@ test('the importer preserves the declared card type and ordered accepted answers
   assert.equal(new Set(deck.questions.map((card) => card.id)).size, 2);
 });
 
+test('the importer ignores empty and whitespace-only columns after the last answer', () => {
+  const deck = parseQuestionSetTsv([
+    'recall\tTable seasoning?\tTable salt\tSodium chloride\tNaCl',
+    'recall\tCapital of Japan?\tTokyo\t\t ',
+    'recall\tFavorite shade?\tBlue\tNavy\t',
+  ].join('\n'), 'Trivia', 'trivia');
+
+  assert.deepEqual(deck.questions.map(({ answers }) => answers), [
+    ['Table salt', 'Sodium chloride', 'NaCl'],
+    ['Tokyo'],
+    ['Blue', 'Navy'],
+  ]);
+});
+
 test('unsupported types and missing fields report the physical row of failure', () => {
   for (const row of [
     'explain\tWhy does salt dissolve?\tWater attracts the ions',
@@ -39,7 +53,8 @@ test('unsupported types and missing fields report the physical row of failure', 
     'recall\t \tTokyo',
     'recall\tCapital of Japan?',
     'recall\tCapital of Japan?\t ',
-    'recall\tCapital of Japan?\tTokyo\t ',
+    'recall\tCapital of Japan?\t \tTokyo',
+    'recall\tTable seasoning?\tTable salt\t \tSodium chloride\t',
   ]) {
     assert.throws(
       () => parseQuestionSetTsv(`recall\tTable seasoning?\tTable salt\n\n${row}`, 'Trivia', 'trivia'),

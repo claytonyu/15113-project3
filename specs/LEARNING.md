@@ -58,7 +58,7 @@ A question set has an `id`, a `name`, and a list of `questions`. The bundled sam
 ## Custom Flashcard Sets
 - The title screen lets players choose the bundled sample set or an imported set. Start and resume each run with one set. Learning progress is tracked per set.
 - The Import flashcards page accepts a set name and a UTF-8 TSV file with one question per row and no header. Columns are question type, question, canonical answer, then any alternate answers.
-- The supported type is `recall`. The `explain` type is reserved for future AI grading. Import requires at least one row, rejects empty required fields or alternate answers, and reports invalid rows by line number. Blank lines are skipped.
+- The supported type is `recall`. The `explain` type is reserved for future AI grading. Import requires at least one row and reports invalid rows by line number. Blank lines and trailing blank alternate-answer cells are skipped. Required fields and cells between alternate answers must contain a value.
 - Save a set in browser localStorage after the entire file passes validation. Every imported set has its own ID. Literal tabs and line breaks separate fields and rows.
 
 ## Statistics

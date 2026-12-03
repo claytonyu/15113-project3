@@ -15,8 +15,13 @@ export function parseQuestionSetTsv(text: string, name: string, id: string): Que
     if (type !== 'recall') {
       throw new Error(`${location}: Unsupported question type “${type}”. Use recall.`);
     }
-    if (!prompt || !answer || alternates.includes('')) {
-      throw new Error(`${location}: Enter a question, an answer, and a value for every alternate answer column.`);
+    if (!prompt || !answer) {
+      throw new Error(`${location}: Enter a question and a canonical answer.`);
+    }
+    // Spreadsheet exports can pad shorter rows to match the deck's widest row.
+    while (alternates.at(-1) === '') alternates.pop();
+    if (alternates.includes('')) {
+      throw new Error(`${location}: Remove blank cells between alternate answers.`);
     }
     questions.push({ id: String(questions.length + 1), type, prompt, answers: [answer, ...alternates] });
   }
