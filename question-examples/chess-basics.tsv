@@ -1,0 +1,8 @@
+recall	Which piece moves in an L shape?	Knight	The knight	A knight
+recall	Which piece moves any number of clear squares diagonally only?	Bishop	The bishop	A bishop
+recall	Which piece can move any number of clear squares straight along a rank or file, but never diagonally?	Rook	The rook	A rook
+recall	Whose turn is it at the start of a standard chess game?	White's	White
+recall	What is it called when a king is under attack and has no legal way to escape?	Checkmate	Mate
+recall	What is the move that shifts the king and a rook on the same turn called?	Castling	Castle
+recall	What is it called when a pawn reaches the farthest rank and becomes another piece?	Promotion	Pawn promotion
+recall	What is it called when the player to move has no legal move and their king is not in check?	Stalemate	A stalemate
