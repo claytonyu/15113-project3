@@ -9,7 +9,7 @@ Open items as of step 6. "Proposed" items are starting choices pending playtesti
 - **Review pacing:** playtest one review enemy per newly generated floor after the player has missed a card. Step 7 will make that history available across runs.
 - **Dying should cost something:** undecided (Later Additions).
 - **Double-down `Q` key:** kept as a desktop shortcut next to the button. Not confirmed.
-- **UI and Game Feel:** feedback animations and sound are still blank in the spec.
+- **UI and Game Feel:** tune feedback timing, volume, and mobile layout after playing the Step 8 changes on desktop and mobile.
 - **Sample set:** placeholder world capitals. The real content is undecided.
 - **Distractors:** use only the first (canonical) answer of other questions. Not confirmed.
 

@@ -55,16 +55,17 @@ function accuracyChart(points: AccuracyPoint[]): HTMLElement {
 /** Draws answer grades and the running average against the global encounter numbers. */
 function drawAccuracy(ctx: CanvasRenderingContext2D, points: AccuracyPoint[]): void {
   ctx.scale(PIXEL_SCALE, PIXEL_SCALE);
+  const theme = getComputedStyle(document.documentElement);
   const first = points[0]!.encounterNumber;
   const last = points[points.length - 1]!.encounterNumber;
   const x = (index: number) => points.length === 1 ? (LEFT + RIGHT) / 2 : LEFT + (RIGHT - LEFT) * index / (points.length - 1);
   const y = (grade: number) => BOTTOM - (BOTTOM - TOP) * grade;
   ctx.font = '15px system-ui, sans-serif';
-  ctx.fillStyle = '#f2efe9';
+  ctx.fillStyle = theme.getPropertyValue('--ink').trim();
   ctx.textAlign = 'right';
   ctx.fillText('Correct', LEFT - 8, TOP + 5);
   ctx.fillText('Wrong', LEFT - 8, BOTTOM + 5);
-  ctx.strokeStyle = '#736781';
+  ctx.strokeStyle = theme.getPropertyValue('--line').trim();
   ctx.beginPath();
   ctx.moveTo(LEFT, TOP);
   ctx.lineTo(RIGHT, TOP);
@@ -72,7 +73,7 @@ function drawAccuracy(ctx: CanvasRenderingContext2D, points: AccuracyPoint[]): v
   ctx.lineTo(RIGHT, BOTTOM);
   ctx.stroke();
 
-  ctx.strokeStyle = '#f4c874';
+  ctx.strokeStyle = theme.getPropertyValue('--gold').trim();
   ctx.lineWidth = 2;
   ctx.beginPath();
   for (const [index, point] of points.entries()) {
@@ -81,13 +82,13 @@ function drawAccuracy(ctx: CanvasRenderingContext2D, points: AccuracyPoint[]): v
   }
   ctx.stroke();
 
-  ctx.fillStyle = '#8dc7ff';
+  ctx.fillStyle = theme.getPropertyValue('--leaf').trim();
   for (const [index, point] of points.entries()) {
     ctx.beginPath();
     ctx.arc(x(index), y(point.grade), 3, 0, 2 * Math.PI);
     ctx.fill();
   }
-  ctx.fillStyle = '#f2efe9';
+  ctx.fillStyle = theme.getPropertyValue('--ink').trim();
   if (first !== last) {
     ctx.textAlign = 'left';
     ctx.fillText(String(first), LEFT, BOTTOM + 21);

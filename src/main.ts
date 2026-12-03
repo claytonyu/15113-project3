@@ -16,6 +16,8 @@ import { describeOutcome, exitLockedText, formatHp } from './ui/feedback.ts';
 import { MapView } from './ui/mapView.ts';
 import { askQuestion } from './ui/questionView.ts';
 import { renderStats } from './ui/statsView.ts';
+import { paint } from './ui/skin/assets.ts';
+import { GameCues, outcomeCue } from './ui/skin/cues.ts';
 
 /** Looks up an element from index.html, failing loudly if the page and code disagree. */
 function getElement<T extends HTMLElement = HTMLElement>(id: string): T {
@@ -55,6 +57,10 @@ const reviewProgress = getElement('review-progress');
 const reviewDebug = getElement('review-debug-controls');
 const message = getElement('message');
 const overlay = getElement('question-overlay');
+const questionPrompt = getElement('question-prompt');
+const questionContext = getElement('question-context');
+const soundButtons = [getElement<HTMLButtonElement>('title-sound'), getElement<HTMLButtonElement>('run-sound')];
+const cues = new GameCues();
 const storage = openStorage();
 
 let run: Run | null = null;
@@ -73,6 +79,14 @@ const view = new MapView(getElement('map'), (tile) => {
 });
 const doubleDownButton = makePowerupButton(toggleDoubleDown);
 const potionButton = makePowerupButton(usePotion);
+
+/** Keeps the title and dungeon sound controls in sync. */
+function updateSoundButtons(): void {
+  for (const button of soundButtons) {
+    button.setAttribute('aria-pressed', String(cues.enabled));
+    button.textContent = cues.enabled ? 'Sound on' : 'Sound off';
+  }
+}
 
 /** Adds a powerup button to the overlay on the map's left edge. */
 function makePowerupButton(onClick: () => void): HTMLButtonElement {
@@ -174,9 +188,10 @@ function openRun(mode: RunMode, checkpoint?: RunCheckpoint): void {
   overlay.hidden = true;
   message.textContent = checkpoint
     ? `Resumed at the entrance to floor ${checkpoint.floorNumber}.`
-    : 'Defeat the red enemies, then take the green exit.';
+    : 'Defeat the enemies marked with solid red diamonds to unlock the exit.';
   showScreen(dungeonScreen);
   refresh(run);
+  dungeonScreen.focus({ preventScroll: true });
 }
 
 /** Moves one step and opens a question if the step bumped into something. */
@@ -185,8 +200,9 @@ function step(active: Run, direction: Direction): void {
   if (result.type === 'exitLocked') {
     message.textContent = exitLockedText(result.mainEnemiesLeft);
   } else if (result.type === 'enemy') {
-    const { enemy } = result.enemy;
-    message.textContent = `${enemy.name} attacks! ${enemy.hitsRemaining} ${enemy.hitsRemaining === 1 ? 'hit' : 'hits'} to defeat it.`;
+    const { enemy, role } = result.enemy;
+    const name = role === 'review' ? 'Review wisp' : enemy.name;
+    message.textContent = `${name} attacks. ${enemy.hitsRemaining} ${enemy.hitsRemaining === 1 ? 'hit' : 'hits'} to defeat it.`;
   } else if (result.type === 'door') {
     message.textContent = 'A locked door. Answer to open it.';
   } else if (result.type === 'chest') {
@@ -206,8 +222,12 @@ function step(active: Run, direction: Direction): void {
 function ask(active: Run): void {
   nextFightQuestion.hidden = true;
   overlay.hidden = false;
+  const interaction = active.pending;
+  questionContext.textContent = interaction?.kind === 'fight'
+    ? interaction.target.role === 'review' ? 'Review wisp' : interaction.target.enemy.name
+    : interaction?.kind === 'door' ? 'Locked door' : interaction?.kind === 'chest' ? 'Chest' : 'Floor exit';
   cancelQuestionView = askQuestion(
-    overlay,
+    questionPrompt,
     active.session,
     (final) => showAnswerOutcome(active, active.answer(final.correct)),
     () => {
@@ -215,6 +235,7 @@ function ask(active: Run): void {
       return active.session.next(pool, pool !== undefined);
     },
   );
+  questionPrompt.querySelector<HTMLElement>('.qv-options button')?.focus({ preventScroll: true });
   refreshPowerups(active);
   refreshDebugControls(active);
 }
@@ -224,7 +245,7 @@ function closeQuestion(): void {
   nextFightQuestion.hidden = true;
   cancelQuestionView?.();
   cancelQuestionView = null;
-  overlay.replaceChildren();
+  questionPrompt.replaceChildren();
   overlay.hidden = true;
 }
 
@@ -232,6 +253,7 @@ function closeQuestion(): void {
 function showAnswerOutcome(active: Run, outcome: AnswerOutcome): void {
   message.textContent = describeOutcome(outcome, active.player);
   refresh(active);
+  showOutcomeCue(active, outcome);
   if (active.status !== 'playing') {
     showSummary(active);
     return;
@@ -242,6 +264,19 @@ function showAnswerOutcome(active: Run, outcome: AnswerOutcome): void {
     nextFightQuestion.focus();
   } else if (active.pending) {
     ask(active);
+  }
+}
+
+/** Plays one cue and targets the actor or door visible after the map refresh. */
+function showOutcomeCue(active: Run, outcome: AnswerOutcome): void {
+  const key = outcomeCue(outcome);
+  if (!key) return;
+  if (outcome.kind === 'fight') {
+    const sprite = outcome.combat.enemyDefeated ? view.defeatSprite(outcome.target)
+      : view.spriteAt(key === 'hit' ? outcome.target.position : active.floor.player);
+    cues.show(key, sprite);
+  } else {
+    cues.show(key);
   }
 }
 
@@ -265,12 +300,20 @@ function simulateAnswer(correct: boolean): void {
 function refresh(active: Run): void {
   const { player } = active;
   getElement('hud-hp').textContent = `HP ${formatHp(player.hp)} / ${formatHp(player.maxHp)}`;
+  const health = getElement<HTMLProgressElement>('hud-health');
+  health.max = player.maxHp;
+  health.value = player.hp;
   getElement('hud-level').textContent = `Level ${player.level}`;
   getElement('hud-xp').textContent = `XP ${player.xp % XP_PER_LEVEL} / ${XP_PER_LEVEL}`;
+  const experience = getElement<HTMLProgressElement>('hud-experience');
+  experience.max = XP_PER_LEVEL;
+  experience.value = player.xp % XP_PER_LEVEL;
   const boss = active.floor.isBossFloor ? ' (boss)' : '';
   const total = active.totalFloors === null ? '' : ` / ${active.totalFloors}`;
   getElement('hud-floor').textContent = `Floor ${active.floorNumber}${total}${boss}`;
-  getElement('hud-streak').textContent = `Streak ${player.streak}${player.shieldActive ? ' (shield)' : ''}`;
+  const streak = getElement('hud-streak');
+  streak.textContent = `Streak ${player.streak}${player.shieldActive ? ' · Shield' : ''}`;
+  streak.classList.toggle('shield-ready', player.shieldActive);
   pauseButton.hidden = active.debug || !hasCheckpoint;
   refreshDebugControls(active);
   refreshPowerups(active);
@@ -320,6 +363,7 @@ function usePotion(): void {
   if (healed === null) return;
   message.textContent = `Healing potion restored ${formatHp(healed)} HP.`;
   refresh(run);
+  cues.show('recover', view.spriteAt(run.floor.player));
 }
 
 /** Closes the question overlay and reports the run's result and statistics. */
@@ -447,7 +491,15 @@ endButton.addEventListener('click', () => {
   showSummary(run);
 });
 backButton.addEventListener('click', showTitle);
+for (const button of soundButtons) {
+  button.addEventListener('click', () => {
+    cues.toggleSound();
+    updateSoundButtons();
+  });
+}
 
 document.getElementById('app')?.style.setProperty('--min-tap', `${MIN_TAP_TARGET_PX}px`);
+paint(getElement('title-crest'), 'crest');
+updateSoundButtons();
 getElement('set-name').textContent = `Question set: ${SAMPLE_SET.name}`;
 showTitle();

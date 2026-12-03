@@ -76,14 +76,14 @@ Every number or choice below is a named parameter. In the code they live togethe
 ### Enemy and equipment definitions
 These values are properties of each enemy or item (see Game Object Model in `specs/GAMEPLAY.md`), not global settings. They are kept in the same config area so they can still be tweaked by hand.
 
-Enemy definitions (placeholder entries. Names and art come with the "unique enemies" checklist item):
-| Enemy id | `tier` | `hits` | `baseDamage` | Source |
-|---|---|---|---|---|
-| `small` | small | 1 | 1 | `hits` is yours, `baseDamage` is proposed |
-| `medium_a` | medium | 2 | 1 | `hits` is yours, `baseDamage` is proposed |
-| `medium_b` | medium | 3 | 1 | `hits` is yours, `baseDamage` is proposed |
-| `large` | large | 4 | 2 | Proposed |
-| `boss` | boss | 8 | 2 | Proposed |
+Enemy definitions:
+| Enemy id | `name` | `sprite` | `tier` | `hits` | `baseDamage` | Source |
+|---|---|---|---|---|---|---|
+| `small` | Ember Imp | imp | small | 1 | 1 | `hits` is yours, `baseDamage` is proposed |
+| `medium_a` | Mire Slime | slime | medium | 2 | 1 | `hits` is yours, `baseDamage` is proposed |
+| `medium_b` | Hollow Scout | scout | medium | 3 | 1 | `hits` is yours, `baseDamage` is proposed |
+| `large` | Crypt Spider | spider | large | 4 | 2 | Proposed |
+| `boss` | Ossuary Guardian | guardian | boss | 8 | 2 | Proposed |
 
 Weapon definitions:
 | Weapon id | `damage` | `missChance` | `doubleChance` | Source |

@@ -75,13 +75,12 @@ export const STATS_GRAPH_WINDOW = 50;
 export const ANSWER_LOG_MAX = 1000;
 
 // Enemy and equipment definitions (per-object properties, keyed by id).
-// Names and sprites are placeholders until the "unique enemies" step.
 export const ENEMY_DEFINITIONS = {
-  small: { id: 'small', name: 'Small enemy', tier: 'small', hits: 1, baseDamage: 1, sprite: 'placeholder' },
-  medium_a: { id: 'medium_a', name: 'Medium enemy A', tier: 'medium', hits: 2, baseDamage: 1, sprite: 'placeholder' },
-  medium_b: { id: 'medium_b', name: 'Medium enemy B', tier: 'medium', hits: 3, baseDamage: 1, sprite: 'placeholder' },
-  large: { id: 'large', name: 'Large enemy', tier: 'large', hits: 4, baseDamage: 2, sprite: 'placeholder' },
-  boss: { id: 'boss', name: 'Boss', tier: 'boss', hits: 8, baseDamage: 2, sprite: 'placeholder' },
+  small: { id: 'small', name: 'Ember Imp', tier: 'small', hits: 1, baseDamage: 1, sprite: 'imp' },
+  medium_a: { id: 'medium_a', name: 'Mire Slime', tier: 'medium', hits: 2, baseDamage: 1, sprite: 'slime' },
+  medium_b: { id: 'medium_b', name: 'Hollow Scout', tier: 'medium', hits: 3, baseDamage: 1, sprite: 'scout' },
+  large: { id: 'large', name: 'Crypt Spider', tier: 'large', hits: 4, baseDamage: 2, sprite: 'spider' },
+  boss: { id: 'boss', name: 'Ossuary Guardian', tier: 'boss', hits: 8, baseDamage: 2, sprite: 'guardian' },
 } satisfies Record<string, EnemyDefinition>;
 
 export const WEAPON_DEFINITIONS = {

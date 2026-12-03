@@ -1,10 +1,24 @@
-/* Placeholder map colors until pixel art arrives. --tile-size and the powerup variables are set from mapView.ts. */
+/* The map skin and overlays. Tile size and the camera inset are set by MapView. */
+.map-view {
+  --room-dark: #141211;
+  --room-light: #302820;
+  --ground-tint: #7e7061;
+  --masonry: saturate(0.7) brightness(0.8);
+}
+
+.map-view[data-room="crypt"] {
+  --room-dark: #12151a;
+  --room-light: #2a343c;
+  --ground-tint: #657286;
+  --masonry: saturate(0.65) brightness(0.76) hue-rotate(10deg);
+}
+
 .map-view {
   position: relative;
   overflow: hidden;
   width: 100%;
   height: 100%;
-  background: #0d0b10;
+  background: radial-gradient(ellipse at 50% 40%, var(--room-light), var(--room-dark) 75%);
   touch-action: manipulation;
   user-select: none;
 }
@@ -21,35 +35,44 @@
   box-sizing: border-box;
   cursor: pointer;
 }
-.tile-void { background: transparent; }
-.tile-wall { background: #4a4152; box-shadow: inset 0 0 0 1px #3a3342; }
-.tile-floor { background: #2a2530; box-shadow: inset 0 0 0 1px #24202a; }
+.tile-wall, .tile-floor, .thing {
+  background: var(--art) center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+.tile-wall { filter: var(--masonry); }
+.tile-floor { background-color: var(--ground-tint); background-blend-mode: multiply; }
 
 .thing {
   position: absolute;
-  inset: 12%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 20%;
-  font: bold calc(var(--tile-size) * 0.4) system-ui, sans-serif;
-  color: #111;
+  inset: 0;
   pointer-events: none;
 }
-.player { background: #5fb3ff; border-radius: 50%; }
-.enemy { background: #e05a5a; }
-.enemy.role-optional { background: #e0a05a; }
-/* Review enemies must look different from every other enemy (GAMEPLAY.md > Level Layout). */
-.enemy.role-review { background: #b77fe0; }
-.enemy.tier-medium,
-.enemy.tier-large { inset: 6%; }
-.enemy.tier-boss { inset: 0; border: 3px solid #fff3; }
-.door { background: #8a5a2b; inset: 0; border-radius: 0; color: #f2efe9; }
-.door.door-open { background: transparent; border: 3px dashed #8a5a2b; }
-.chest { background: #e8c365; }
-.exit { background: #6fd18a; }
-.exit.exit-locked { background: #3c5a44; color: #9a9a9a; }
-.entrance { background: transparent; border: 2px dashed #5fb3ff55; }
+.player { filter: drop-shadow(0 0 7px #e0a66770); }
+.enemy::after {
+  content: '';
+  position: absolute;
+  bottom: 5%;
+  left: 45%;
+  width: 10%;
+  aspect-ratio: 1;
+  transform: rotate(45deg);
+  background: var(--rust);
+  box-shadow: 0 0 0 1px #201616;
+}
+.enemy.role-optional::after { background: #6d5b43; border: 1px solid var(--gold); }
+.enemy.role-review::after { background: #c9acd8; border-radius: 50%; }
+.enemy.tier-boss { inset: -8%; z-index: 1; }
+.defeated-sprite { animation: fade-enemy 220ms ease-out both; }
+@keyframes fade-enemy { to { opacity: 0; } }
+.door-open { opacity: 0.7; }
+.exit { filter: drop-shadow(0 0 5px #b9c6a4aa); }
+.exit.exit-locked { filter: grayscale(0.7) brightness(0.65); }
+.entrance { inset: 24%; border: 2px dashed #e5d7be80; }
+
+@media (prefers-reduced-motion: reduce) {
+  .map-grid { transition: none; }
+  .defeated-sprite { animation-duration: 1ms; }
+}
 
 /* Holds the powerup buttons over the map's left edge, so they take no width from it. */
 .map-powerup-slot {
@@ -66,11 +89,10 @@
 .map-powerup-slot button {
   min-height: var(--tile-size);
   padding: 0.25rem;
-  border: 2px solid #8a7fa0;
-  border-radius: 6px;
-  background: #2d2836;
-  color: #f2efe9;
+  border: 1px solid var(--line, #80694b);
+  background: var(--surface, #25231e);
+  color: var(--ink, #fff2da);
   overflow-wrap: anywhere;
   cursor: pointer;
 }
-.map-powerup-slot button[aria-pressed="true"] { border-color: #e8c365; }
+.map-powerup-slot button[aria-pressed="true"] { border-color: var(--gold, #d4af79); }

@@ -9,6 +9,7 @@
 <body>
   <main id="app">
     <section id="title-screen" class="screen menu">
+      <span id="title-crest" aria-hidden="true"></span>
       <h1>Dungeon Flashcards</h1>
       <p id="set-name"></p>
       <div class="mode-buttons">
@@ -20,20 +21,28 @@
         <button type="button" id="resume-endless" hidden></button>
       </div>
       <p id="resume-help" hidden>Resume starts at the entrance of the last saved floor.</p>
-      <label class="debug-toggle"><input type="checkbox" id="debug-mode" autocomplete="off"> Debug mode</label>
-      <div class="mode-buttons">
+      <div class="mode-buttons title-options">
         <button type="button" id="open-stats">Learning stats</button>
+        <button type="button" id="title-sound" aria-label="Game sound" aria-pressed="true">Sound on</button>
       </div>
+      <label class="debug-toggle"><input type="checkbox" id="debug-mode" autocomplete="off"> Debug mode</label>
       <p id="title-save-status" role="status" hidden></p>
     </section>
 
-    <section id="dungeon-screen" class="screen" hidden>
+    <section id="dungeon-screen" class="screen" tabindex="-1" hidden>
       <header id="hud">
-        <span id="hud-hp"></span>
-        <span id="hud-level"></span>
-        <span id="hud-xp"></span>
-        <span id="hud-floor"></span>
-        <span id="hud-streak"></span>
+        <div class="vitals" aria-label="Run status">
+          <span class="meter-stack"><span id="hud-hp"></span><progress id="hud-health" aria-label="Health"></progress></span>
+          <span class="meter-stack"><span><span id="hud-level"></span> · <span id="hud-xp"></span></span><progress id="hud-experience" aria-label="Experience toward next level"></progress></span>
+          <span id="hud-floor"></span>
+          <span id="hud-streak"></span>
+        </div>
+        <div class="run-actions">
+          <button type="button" id="next-fight-question" hidden>Next question</button>
+          <button type="button" id="run-sound" aria-label="Game sound" aria-pressed="true">Sound on</button>
+          <button type="button" id="pause-run" hidden>Pause run</button>
+          <button type="button" id="end-run">End run</button>
+        </div>
         <div id="debug-floor-controls" class="debug-controls" role="group" aria-label="Debug floor navigation" hidden>
           <button type="button" id="floor-up" aria-label="Go up one floor" aria-describedby="debug-floor-limit">↑</button>
           <button type="button" id="floor-down" aria-label="Go down one floor" aria-describedby="debug-floor-limit">↓</button>
@@ -43,15 +52,15 @@
           <button type="button" id="simulate-correct">Simulate correct</button>
           <button type="button" id="simulate-wrong">Simulate wrong</button>
         </div>
-        <button type="button" id="next-fight-question" hidden>Next question</button>
-        <button type="button" id="pause-run" hidden>Pause run</button>
-        <button type="button" id="end-run">End run</button>
       </header>
       <p id="message" role="status" aria-live="polite"></p>
       <p id="run-save-status" role="status" hidden></p>
       <div id="map-area">
         <div id="map"></div>
-        <div id="question-overlay" hidden></div>
+        <section id="question-overlay" aria-label="Dungeon question" hidden>
+          <p id="question-context"></p>
+          <div id="question-prompt"></div>
+        </section>
       </div>
     </section>
 

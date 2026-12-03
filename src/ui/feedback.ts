@@ -1,7 +1,6 @@
 /**
  * Short text feedback for the message line (GAMEPLAY.md > UI and Game Feel).
- * Plain strings with no DOM, so the wording is easy to test and to replace
- * with animations later.
+ * Plain strings so wording stays independent of sound and animation.
  */
 import type { Player } from '../gameplay/player.ts';
 import type { AnswerOutcome } from '../gameplay/run.ts';
@@ -46,7 +45,7 @@ export function exitLockedText(mainEnemiesLeft: number): string {
 
 function describeFight(outcome: Extract<AnswerOutcome, { kind: 'fight' }>): string {
   const { combat, target } = outcome;
-  const name = target.enemy.name;
+  const name = target.role === 'review' ? 'Review wisp' : target.enemy.name;
   const prefix = combat.doubleDown ? 'Double-down. ' : '';
   if (combat.correct) {
     const roll = describeWeaponRoll(combat);

@@ -108,7 +108,7 @@ Enemies, weapons, and armor are organized through shared definitions. Game logic
   - `tier`: small, medium, large, or boss. Tiers have an order, so rules like "medium or larger" compare tiers (`DOUBLE_DOWN_MIN_ENEMY_TIER`).
   - `hits`: how many hits are needed to defeat this enemy.
   - `baseDamage`: HP the player loses on a wrong answer to this enemy on floor 1, before depth scaling.
-  - `sprite`: art for the enemy (placeholder for now).
+  - `sprite`: a key for the enemy's art in the skin catalog.
   - Each enemy on a floor is an instance with its own current hits remaining. A new enemy type is added by adding a definition, not by changing combat code.
 - **Weapon** (a shared class or interface). Each weapon instance carries its own properties:
   - `id` and `name`.
@@ -121,10 +121,10 @@ Enemies, weapons, and armor are organized through shared definitions. Game logic
 - Question and question set objects follow Question Storage Format in `specs/LEARNING.md`.
 
 ## UI and Game Feel
-- Theme: pixel art, with unique enemies and background styles. Placeholder art can be used for now.
+- Theme: subdued pixel art, with warm stone on the main floors and cooler stone on boss floors. Main, optional, and review enemies have distinct markers.
 - Screens (title, set manager, dungeon, card prompt, run summary):
   - Proposed: questions open over the map. A message line under the HUD describes each bump and answer.
 - HUD contents:
   - Proposed: HP / max HP (with halves), level, XP toward the next level, floor number (with a total for sprints and a mark on boss floors), and streak (marked when the shield is active).
-- Feedback and animation for right/wrong answers:
-- Sound:
+- Feedback and animation: after confirmation, a hit recoils the enemy, a block or dodge pulses the player, and damage recoils the player. Defeated enemies fade from the map. Use text for every result and honor the browser's reduced-motion preference.
+- Sound: brief effects for combat, unlocking, descending, and healing. The sound toggle is shared between the title and dungeon and remembered locally.

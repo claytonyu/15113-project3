@@ -1,5 +1,5 @@
 /**
- * Draws a floor as a grid of DOM tiles with placeholder colors, and reports
+ * Draws a floor as a grid of pixel art tiles, and reports
  * tile taps. It only displays a `Floor`; the caller moves the player with
  * src/gameplay/movement.ts and calls `render` again. The camera keeps the player
  * in view and lets the left edge scroll clear of the powerup buttons, which
@@ -8,7 +8,9 @@
 import { MIN_TAP_TARGET_PX } from '../config.ts';
 import { cameraOffset } from './camera.ts';
 import { isFloorClear } from '../gameplay/movement.ts';
-import { samePosition, type Floor, type Position } from '../model/floor.ts';
+import { samePosition, type Floor, type FloorEnemy, type Position } from '../model/floor.ts';
+import { enemyArt, paint, type ArtKey } from './skin/assets.ts';
+import { terrainArt } from './skin/terrain.ts';
 import './mapView.css';
 
 /** Space between the powerup buttons and the screen edge. A style choice, not a game parameter. */
@@ -23,6 +25,7 @@ export class MapView {
   private readonly tileSize = MIN_TAP_TARGET_PX;
   private readonly leftInset = MIN_TAP_TARGET_PX + 2 * POWERUP_GAP_PX;
   private floor: Floor | null = null;
+  private tiles: HTMLElement[][] = [];
 
   /** Builds the view inside `container`. `onTileTap` gets the grid position of any tapped tile. */
   constructor(container: HTMLElement, onTileTap: (position: Position) => void) {
@@ -52,27 +55,41 @@ export class MapView {
     this.resizeObserver.observe(this.root);
   }
 
-  /** Redraws the whole floor and moves the camera to the player. */
+  /** Keeps the terrain in place while moving the camera and refreshing actors. */
   render(floor: Floor): void {
-    this.floor = floor;
-    this.grid.style.gridTemplateColumns = `repeat(${floor.width}, var(--tile-size))`;
+    if (floor !== this.floor) this.drawTerrain(floor);
     const exitOpen = isFloorClear(floor);
-    const fragment = document.createDocumentFragment();
-    floor.tiles.forEach((row, y) =>
-      row.forEach((tile, x) => {
-        const cell = document.createElement('div');
-        cell.className = `tile tile-${tile}`;
-        cell.dataset.x = String(x);
-        cell.dataset.y = String(y);
-        const thing = this.thingAt(floor, { x, y }, exitOpen);
-        if (thing) {
-          cell.append(thing);
-        }
-        fragment.append(cell);
-      }),
-    );
-    this.grid.replaceChildren(fragment);
+    for (const old of this.grid.querySelectorAll('.thing')) {
+      old.parentElement?.removeAttribute('title');
+      old.remove();
+    }
+    this.tiles.forEach((row, y) => row.forEach((tile, x) => {
+      const thing = this.thingAt(floor, { x, y }, exitOpen);
+      if (thing) {
+        tile.title = thing.title;
+        tile.append(thing);
+      }
+    }));
     this.updateCamera();
+  }
+
+  /** Finds a placed sprite for an effect, without treating empty terrain as an actor. */
+  spriteAt({ x, y }: Position): HTMLElement | undefined {
+    return this.tiles[y]?.[x]?.querySelector<HTMLElement>('.thing') ?? undefined;
+  }
+
+  /** Fades a defeated enemy over its tile after the updated map has removed it. */
+  defeatSprite(defeated: FloorEnemy): HTMLElement | undefined {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const { x, y } = defeated.position;
+    const tile = this.tiles[y]?.[x];
+    if (!tile) return;
+    const sprite = enemyMarker(defeated);
+    sprite.setAttribute('aria-hidden', 'true');
+    sprite.classList.add('defeated-sprite');
+    sprite.addEventListener('animationend', () => sprite.remove(), { once: true });
+    tile.append(sprite);
+    return sprite;
   }
 
   /** Removes the view and stops watching for resizes. */
@@ -81,28 +98,46 @@ export class MapView {
     this.root.remove();
   }
 
-  /** The marker drawn on a tile: player, enemy, door, exit or entrance. Letters help tell colors apart. */
+  /** Draws the geometry once on entry, so repeated answers leave the wall seams fixed. */
+  private drawTerrain(floor: Floor): void {
+    this.floor = floor;
+    this.root.dataset.room = floor.isBossFloor ? 'crypt' : 'ember';
+    this.grid.style.gridTemplateColumns = `repeat(${floor.width}, var(--tile-size))`;
+    const fragment = document.createDocumentFragment();
+    this.tiles = floor.tiles.map((row, y) => row.map((tile, x) => {
+      const cell = document.createElement('div');
+      cell.className = `tile tile-${tile}`;
+      cell.dataset.x = String(x);
+      cell.dataset.y = String(y);
+      const asset = terrainArt(floor, { x, y });
+      if (asset) paint(cell, asset);
+      fragment.append(cell);
+      return cell;
+    }));
+    this.grid.replaceChildren(fragment);
+  }
+
+  /** Draws the actor or object that occupies a map tile. */
   private thingAt(floor: Floor, position: Position, exitOpen: boolean): HTMLElement | null {
     if (samePosition(floor.player, position)) {
-      return marker('player', 'P', 'You');
+      return marker('player', 'You', 'hero');
     }
     const placed = floor.enemies.find((e) => samePosition(e.position, position));
     if (placed) {
-      const label = placed.role === 'review' ? 'R' : placed.enemy.name.charAt(0);
-      return marker(`enemy role-${placed.role} tier-${placed.enemy.tier}`, label, `${placed.enemy.name} (${placed.role})`);
+      return enemyMarker(placed);
     }
     const door = floor.doors.find((d) => samePosition(d.position, position));
     if (door) {
-      return door.open ? marker('door door-open', '', 'Open door') : marker('door', 'D', 'Locked door');
+      return door.open ? marker('door door-open', 'Open door', 'gateOpen') : marker('door', 'Locked door', 'gateClosed');
     }
     if (floor.chests.some((chest) => samePosition(chest.position, position))) {
-      return marker('chest', 'C', 'Locked chest');
+      return marker('chest', 'Locked chest', 'chest');
     }
     if (samePosition(floor.exit, position)) {
-      return exitOpen ? marker('exit', '>', 'Exit') : marker('exit exit-locked', '>', 'Exit (locked)');
+      return exitOpen ? marker('exit', 'Exit', 'stairs') : marker('exit exit-locked', 'Exit (locked)', 'stairs');
     }
     if (samePosition(floor.entrance, position)) {
-      return marker('entrance', '', 'Entrance');
+      return marker('entrance', 'Entrance');
     }
     return null;
   }
@@ -116,17 +151,25 @@ export class MapView {
       this.floor.player.x * this.tileSize + half,
       this.floor.width * this.tileSize,
       this.root.clientWidth,
-      this.leftInset,
+      this.powerupSlot.querySelector('button:not([hidden])') ? this.leftInset : 0,
     );
     const y = cameraOffset(this.floor.player.y * this.tileSize + half, this.floor.height * this.tileSize, this.root.clientHeight);
     this.grid.style.transform = `translate(${x}px, ${y}px)`;
   }
 }
 
-function marker(classes: string, label: string, title: string): HTMLElement {
+/** Uses a distinct sprite for review encounters even when they share an enemy definition. */
+function enemyMarker({ enemy, role }: FloorEnemy): HTMLElement {
+  const sprite = Object.hasOwn(enemyArt, enemy.sprite) ? enemy.sprite as keyof typeof enemyArt : 'imp';
+  const name = role === 'review' ? 'Review wisp' : `${enemy.name} (${role})`;
+  return marker(`enemy role-${role} tier-${enemy.tier}`, name, role === 'review' ? 'wisp' : sprite);
+}
+
+/** Gives each tile object a visible image and a text name for its tooltip. */
+function marker(classes: string, title: string, art?: ArtKey): HTMLElement {
   const element = document.createElement('div');
   element.className = `thing ${classes}`;
-  element.textContent = label;
   element.title = title;
+  if (art) paint(element, art);
   return element;
 }

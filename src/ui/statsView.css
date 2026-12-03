@@ -24,18 +24,3 @@
 #title-screen .resume-buttons {
   margin-top: 0.75rem;
 }
-
-#pause-run {
-  min-height: var(--min-tap);
-  padding: 0 0.75rem;
-  color: inherit;
-  background: #2d2836;
-  border: 2px solid #8a7fa0;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-#pause-run:hover,
-#pause-run:focus-visible {
-  background: #3d3649;
-}
