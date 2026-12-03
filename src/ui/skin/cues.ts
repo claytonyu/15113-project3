@@ -27,7 +27,7 @@ export class GameCues {
   enabled: boolean;
   private readonly setting: string;
   private clip = new Audio();
-  private footstep = new Audio();
+  private readonly footsteps = new Set<HTMLAudioElement>();
   private dungeonMusic = new Audio(music.dungeon);
   private dungeonActive = false;
   private nextStep: SoundKey = 'stepA';
@@ -66,7 +66,8 @@ export class GameCues {
     this.enabled = !this.enabled;
     if (!this.enabled) {
       this.clip.pause();
-      this.footstep.pause();
+      for (const footstep of this.footsteps) footstep.pause();
+      this.footsteps.clear();
       this.dungeonMusic.pause();
     } else if (this.dungeonActive) {
       this.playDungeonMusic();
@@ -80,11 +81,22 @@ export class GameCues {
 
   /** An explicit audition can play even when encounter sound is muted. */
   play(key: SoundKey): void {
-    const clip = key === 'stepA' || key === 'stepB' ? this.footstep : this.clip;
-    clip.pause();
-    clip.src = sound[key];
-    clip.volume = SOUND_VOLUME;
-    void clip.play().catch(() => { /* Visual feedback still works if audio is unavailable. */ });
+    if (key === 'stepA' || key === 'stepB') {
+      this.playFootstep(key);
+      return;
+    }
+    this.clip.pause();
+    this.clip.src = sound[key];
+    this.clip.volume = SOUND_VOLUME;
+    void this.clip.play().catch(() => { /* Visual feedback still works if audio is unavailable. */ });
+  }
+  /** Uses one audio element per step so quick movement does not cut off an earlier footstep. */
+  private playFootstep(key: Extract<SoundKey, 'stepA' | 'stepB'>): void {
+    const footstep = new Audio(sound[key]);
+    footstep.volume = SOUND_VOLUME;
+    this.footsteps.add(footstep);
+    footstep.addEventListener('ended', () => this.footsteps.delete(footstep), { once: true });
+    void footstep.play().catch(() => this.footsteps.delete(footstep));
   }
 
   /** Routes in-game sounds through the saved mute preference. */

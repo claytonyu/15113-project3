@@ -81,6 +81,13 @@ export class MapView {
     return this.tiles[y]?.[x]?.querySelector<HTMLElement>('.thing') ?? undefined;
   }
 
+  /** Updates the health label on an enemy without rebuilding the map mid-animation. */
+  updateEnemyHealth({ x, y }: Position, hitsRemaining: number, hits: number): void {
+    const label = this.tiles[y]?.[x]?.querySelector<HTMLElement>('.enemy-health');
+    if (!label) return;
+    label.textContent = `${hitsRemaining}/${hits}`;
+    label.setAttribute('aria-label', `${hitsRemaining} of ${hits} hits remaining`);
+  }
   /** Centers the camera between combatants while a question takes up screen space. */
   focusEncounter(opponent?: Position): void {
     this.opponent = opponent;
@@ -217,7 +224,13 @@ function exitMarker(total: number, remaining: number): HTMLElement {
 function enemyMarker({ enemy, role }: FloorEnemy): HTMLElement {
   const sprite = Object.hasOwn(enemyArt, enemy.sprite) ? enemy.sprite as keyof typeof enemyArt : 'imp';
   const name = role === 'review' ? 'Review wisp' : `${enemy.name} (${role})`;
-  return marker(`enemy role-${role} tier-${enemy.tier}`, name, role === 'review' ? 'wisp' : sprite);
+  const markerElement = marker(`enemy role-${role} tier-${enemy.tier}`, name, role === 'review' ? 'wisp' : sprite);
+  const health = document.createElement('span');
+  health.className = 'enemy-health';
+  health.textContent = `${enemy.hitsRemaining}/${enemy.hits}`;
+  health.setAttribute('aria-label', `${enemy.hitsRemaining} of ${enemy.hits} hits remaining`);
+  markerElement.append(health);
+  return markerElement;
 }
 
 /** Gives each tile object a visible image and a text name for its tooltip. */
