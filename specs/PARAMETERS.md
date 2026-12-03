@@ -23,9 +23,12 @@ Every number or choice below is a named parameter. In the code they live togethe
 | `RUN_TARGET_MINUTES` | 15 | You | Target length of a study sprint run |
 | `FLOOR_QUESTIONS_MIN` / `FLOOR_QUESTIONS_MAX` | 3 / 5 | You | Early normal-floor budget range for main enemy hits plus the exit question. Actual question counts can vary. |
 | `FLOOR_QUESTION_GROWTH_INTERVAL` | 3 | Proposed | Floors between increases of one to the normal-floor budget range |
-| `FLOOR_QUESTION_BUDGET_CAP` | 8 | Proposed | Maximum normal-floor budget before weapon rolls and retries |
-| `FLOOR_WIDTH_TILES` / `FLOOR_HEIGHT_TILES` | 24 / 16 | Proposed | Floor size bound, small enough to mostly fit on desktop |
-| `FLOOR_BYPASS_CHANCE` | 0.5 | Proposed | Chance of a second route between the entrance and exit rooms |
+| `FLOOR_QUESTION_BUDGET_CAP` | 16 | Proposed | Maximum normal-floor budget before weapon rolls and retries |
+| `FLOOR_MAIN_ROOMS_MIN` / `FLOOR_MAIN_ROOMS_MAX` | 3 / 6 | Proposed | Initial and maximum room counts along the main route |
+| `FLOOR_ROOM_GROWTH_INTERVAL` | 5 | Proposed | Floors between adding a main room, up to the room limit |
+| `FLOOR_ROOM_COLUMN_TILES` | 8 | Proposed | Width allotted to each main room, including walls and corridor space |
+| `FLOOR_START_HEIGHT_TILES` / `FLOOR_HEIGHT_GROWTH_TILES` | 16 / 2 | Proposed | Starting height and the height added at each room increase |
+| `FLOOR_WIDTH_TILES` / `FLOOR_HEIGHT_TILES` | 48 / 22 | Proposed | Maximum dimensions derived from the room limit and tile increments |
 | `OPTIONAL_ROOMS_MIN` / `OPTIONAL_ROOMS_MAX` | 1 / 2 | Proposed | Optional rooms per floor |
 | `MIN_TAP_TARGET_PX` | 64 | You | Smallest tile size on mobile, for accurate taps |
 

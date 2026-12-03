@@ -10,7 +10,7 @@ Contents:
 - UI and Game Feel
 
 ## Core Game Loop
-- The player encounters a series of small floors. The generator samples an early normal-floor budget from `FLOOR_QUESTIONS_MIN` to `FLOOR_QUESTIONS_MAX`, counting main enemy hits and the exit question. The budget grows every `FLOOR_QUESTION_GROWTH_INTERVAL` floors up to `FLOOR_QUESTION_BUDGET_CAP`. Actual question counts vary with weapon rolls, retries, and optional encounters. Boss floors have their own budget: the boss is the only required enemy, and the exit still requires a question.
+- The generator samples an early normal-floor budget from `FLOOR_QUESTIONS_MIN` to `FLOOR_QUESTIONS_MAX`, counting main enemy hits and the exit question. The budget grows every `FLOOR_QUESTION_GROWTH_INTERVAL` floors up to `FLOOR_QUESTION_BUDGET_CAP`. Actual question counts vary with weapon rolls, retries, and optional encounters. The boss is the only required enemy on boss floors, and the exit still requires a question. Wrong-answer damage continues scaling after the floor size and question budget reach their limits.
 - Two main modes: study sprint and endless.
   - Study sprint: Something like 5-10 floors per "run" (`SPRINT_FLOORS`). Total of 15 minutes per run (`RUN_TARGET_MINUTES`)
     - This is a limited-floor challenge. The dungeon is random: not preset, not seeded, not shared between players.
@@ -30,7 +30,7 @@ Contents:
 
 ## Level Layout
 - 2D-grid dungeon. Each floor should not be just rectangular.
-- Scrolling Camera, though the floor should be small enough that most of it should be visible on desktop (`FLOOR_WIDTH_TILES` by `FLOOR_HEIGHT_TILES`).
+- The camera scrolls. Early floors have `FLOOR_MAIN_ROOMS_MIN` main rooms and start at `FLOOR_START_HEIGHT_TILES` tiles high. Every `FLOOR_ROOM_GROWTH_INTERVAL` floors, add one main room with `FLOOR_ROOM_COLUMN_TILES` tiles of width and `FLOOR_HEIGHT_GROWTH_TILES` more rows. Stop expanding the layout at `FLOOR_MAIN_ROOMS_MAX` main rooms, which sets the maximum dimensions `FLOOR_WIDTH_TILES` by `FLOOR_HEIGHT_TILES`.
 - No fog of war: the whole explored layout and enemies are visible.
 - Input: WASD or arrow keys for desktop, tap-location for mobile. Make sure display size is large enough that mobile users can accurately tap target locations most of the time (`MIN_TAP_TARGET_PX`).
 - Enemies: should be stationary. Somehow force or incentivize users to beat the enemies; don't let users just walk by.
@@ -42,10 +42,12 @@ Contents:
     - They do not appear if no question in the set has been answered wrong yet.
     - Once there is a missed card, one review enemy replaces an optional enemy on each newly generated floor.
   - Heals never raise HP above max HP. HP can be a half value (for example 7.5).
-- Level layout should not be completely linear. Prefer distinct rooms connected by corridors, while allowing a mixture of layouts. Each floor has one or two main routes and includes optional rooms and side branches. Existing fixed room-design choices may be replaced with probabilistic generation.
+- Each floor has one main route through distinct rooms connected by short corridors. Straight, bent, and offset routes vary the shape of the floors. Space required encounters across rooms along this route.
   - `OPTIONAL_ROOMS_MIN` to `OPTIONAL_ROOMS_MAX` are proposed starting values for the number of optional rooms.
-  - A bypass between the entrance and exit rooms appears with probability `FLOOR_BYPASS_CHANCE`. Locked doors lead to optional rooms.
+  - Short branches lead through locked doors to optional rooms with loot or an optional fight. Each branch has one connection to the main route.
+  - The final room has one approach and leads to a dead-end exit alcove with exactly one walkable neighbor. On boss floors, this room contains the boss. Attach all optional branches earlier in the route.
   - Chests (`CHESTS_PER_FLOOR_MIN` to `CHESTS_PER_FLOOR_MAX` per floor) are placed in optional rooms and side branches. Bumping a chest asks a question. A correct answer opens it and awards a powerup. A wrong answer costs no HP and leaves the chest available to retry.
+  - Each chest can be approached once its branch door is open, even while optional enemies and other chests are still on the floor.
   - Defeating a boss drops `BOSS_POWERUP_REWARD_COUNT` powerup(s) directly into the player's inventory. Both loot sources give each powerup equal odds.
 - Procedurally generated levels (random, no shared seed).
 - The final floor of a completed study sprint has a large room with a boss. In endless mode, a boss appears every `BOSS_FLOOR_INTERVAL` floors. A run may also end earlier through death or voluntary termination.
