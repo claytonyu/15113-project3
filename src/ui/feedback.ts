@@ -16,6 +16,8 @@ export function describeOutcome(outcome: AnswerOutcome, player: Player): string 
   const parts: string[] = [];
   if (outcome.kind === 'fight') {
     parts.push(describeFight(outcome));
+    if (outcome.healed > 0) parts.push(`+${formatHp(outcome.healed)} HP.`);
+    if (outcome.rewards.length > 0) parts.push(`Loot: ${outcome.rewards.map(({ name }) => name).join(', ')}.`);
     if (outcome.combat.levelsGained > 0) {
       parts.push(levelUpText(player));
     }
@@ -23,6 +25,8 @@ export function describeOutcome(outcome: AnswerOutcome, player: Player): string 
   }
   if (outcome.kind === 'door') {
     parts.push(outcome.correct ? 'The door unlocks.' : 'The door stays locked. Try again or walk away.');
+  } else if (outcome.kind === 'chest') {
+    parts.push(outcome.reward ? `Chest opened. Found ${outcome.reward.name}.` : 'The chest stays locked. Try again or walk away.');
   } else if (outcome.correct) {
     parts.push(outcome.healed > 0 ? `Floor cleared! +${formatHp(outcome.healed)} HP.` : 'Floor cleared!');
   } else {
@@ -43,25 +47,29 @@ export function exitLockedText(mainEnemiesLeft: number): string {
 function describeFight(outcome: Extract<AnswerOutcome, { kind: 'fight' }>): string {
   const { combat, target } = outcome;
   const name = target.enemy.name;
+  const prefix = combat.doubleDown ? 'Double-down. ' : '';
   if (combat.correct) {
-    const roll =
-      combat.roll === 'miss'
-        ? 'Correct, but your weapon missed.'
-        : combat.roll === 'double'
-          ? `Double hit! ${combat.damageDealt} damage.`
-          : `Hit! ${combat.damageDealt} damage.`;
+    const roll = describeWeaponRoll(combat);
     const left = target.enemy.hitsRemaining;
     const after = combat.enemyDefeated ? `${name} defeated!` : `${name}: ${left} ${left === 1 ? 'hit' : 'hits'} left.`;
-    return `${roll} ${after}`;
+    return `${prefix}${roll} ${after}`;
   }
   if (combat.shieldUsed) {
-    return 'Wrong, but your streak shield blocked the hit.';
+    return `${prefix}Wrong, but your streak shield blocked the hit.`;
   }
   if (combat.dodged) {
-    return 'Wrong, but you dodged the hit.';
+    return `${prefix}Wrong, but you dodged the hit.`;
   }
-  const lost = `Wrong. ${name} hits you for ${formatHp(combat.hpLost)} HP.`;
+  const lost = `${prefix}Wrong. ${name} hits you for ${formatHp(combat.hpLost)} HP.`;
   return combat.playerDefeated ? `${lost} You were defeated.` : lost;
+}
+
+/** Shows each independent roll when double-down is used. */
+function describeWeaponRoll(combat: Extract<AnswerOutcome, { kind: 'fight' }>['combat']): string {
+  if (combat.doubleDown) return `Weapon rolls: ${combat.rolls.join(', ')}. ${combat.damageDealt} damage.`;
+  if (combat.roll === 'miss') return 'Correct, but your weapon missed.';
+  if (combat.roll === 'double') return `Double hit! ${combat.damageDealt} damage.`;
+  return `Hit! ${combat.damageDealt} damage.`;
 }
 
 function levelUpText(player: Player): string {

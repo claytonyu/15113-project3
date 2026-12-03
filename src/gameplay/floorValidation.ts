@@ -31,6 +31,7 @@ export function validateFloor(floor: Floor): string[] {
     { label: 'entrance', position: floor.entrance },
     { label: 'exit', position: floor.exit },
     ...floor.doors.map((door) => ({ label: 'door', position: door.position })),
+    ...floor.chests.map((chest) => ({ label: 'chest', position: chest.position })),
     ...floor.enemies.map((placed) => ({ label: `${placed.role} ${placed.enemy.id}`, position: placed.position })),
   ];
   things.forEach((thing, i) => {
@@ -65,6 +66,7 @@ function reachableFromEntrance(floor: Floor): Set<string> {
   const isPassable = (p: Position) =>
     tileAt(floor, p) === 'floor' &&
     !samePosition(p, floor.exit) &&
+    !floor.chests.some((chest) => samePosition(chest.position, p)) &&
     !floor.enemies.some((placed) => placed.role !== 'main' && samePosition(placed.position, p));
   const seen = new Set([key(floor.entrance)]);
   const queue = [floor.entrance];

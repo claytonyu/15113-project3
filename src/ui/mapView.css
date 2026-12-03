@@ -46,6 +46,7 @@
 .enemy.tier-boss { inset: 0; border: 3px solid #fff3; }
 .door { background: #8a5a2b; inset: 0; border-radius: 0; color: #f2efe9; }
 .door.door-open { background: transparent; border: 3px dashed #8a5a2b; }
+.chest { background: #e8c365; }
 .exit { background: #6fd18a; }
 .exit.exit-locked { background: #3c5a44; color: #9a9a9a; }
 .entrance { background: transparent; border: 2px dashed #5fb3ff55; }
@@ -62,3 +63,14 @@
   pointer-events: none;
 }
 .map-powerup-slot > * { pointer-events: auto; }
+.map-powerup-slot button {
+  min-height: var(--tile-size);
+  padding: 0.25rem;
+  border: 2px solid #8a7fa0;
+  border-radius: 6px;
+  background: #2d2836;
+  color: #f2efe9;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.map-powerup-slot button[aria-pressed="true"] { border-color: #e8c365; }

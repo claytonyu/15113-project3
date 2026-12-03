@@ -63,6 +63,8 @@ export class QuizSession {
   /** Counts for this session only; lifetime counts live in `stats`. */
   answeredCount = 0;
   correctCount = 0;
+  /** Confirmed misses in this session, including those outside the saved log window. */
+  readonly missedQuestionIds = new Set<string>();
 
   constructor(questionSet: QuestionSet, options: QuizSessionOptions = {}) {
     if (questionSet.questions.length === 0) {
@@ -75,11 +77,12 @@ export class QuizSession {
   }
 
   /** Picks the next question and starts its response timer. */
-  next(): AskedQuestion {
+  next(questions: readonly Question[] = this.questionSet.questions, preferOrder = false): AskedQuestion {
     if (this.current) {
       throw new Error('A question is already open; confirm() it first.');
     }
-    const question = pickNextQuestion(this.questionSet.questions, this.stats, this.rng, this.lastQuestionId);
+    const preferred = preferOrder ? (questions.find((card) => card.id !== this.lastQuestionId) ?? questions[0]) : undefined;
+    const question = preferred ?? pickNextQuestion(questions, this.stats, this.rng, this.lastQuestionId);
     const format = formatFor(progressFor(this.stats, question.id));
     const options = format === 'mc' ? buildOptions(question, this.questionSet, this.rng) : [];
     this.current = { question, format, options };
@@ -138,6 +141,8 @@ export class QuizSession {
     this.answeredCount += 1;
     if (result.correct) {
       this.correctCount += 1;
+    } else {
+      this.missedQuestionIds.add(result.questionId);
     }
     this.lastQuestionId = result.questionId;
     this.pendingResult = null;

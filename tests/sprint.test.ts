@@ -23,7 +23,7 @@ type Strategy = (interaction: Interaction, attemptAtThisTarget: number) => boole
 /**
  * First step of a shortest path to the nearest goal: a main enemy while any
  * remain, otherwise the exit. Doors are walkable (bumping a locked one asks a
- * question). Other enemies and the exit are bumped, never walked through.
+ * question). Other enemies, chests and the exit are bumped, never walked through.
  */
 function nextDirection(floor: Floor): Direction {
   const mainLeft = countMainEnemiesLeft(floor) > 0;
@@ -34,7 +34,8 @@ function nextDirection(floor: Floor): Direction {
   const isWalkable = (pos: Position): boolean =>
     tileAt(floor, pos) === 'floor' &&
     !samePosition(floor.exit, pos) &&
-    !floor.enemies.some((e) => samePosition(e.position, pos));
+    !floor.enemies.some((e) => samePosition(e.position, pos)) &&
+    !floor.chests.some((chest) => samePosition(chest.position, pos));
 
   const seen = new Set([`${floor.player.x},${floor.player.y}`]);
   const queue: { pos: Position; first: Direction }[] = DIRECTIONS.map((d) => ({
@@ -53,10 +54,11 @@ function nextDirection(floor: Floor): Direction {
   throw new Error(`No path to a goal on floor ${floor.id}`);
 }
 
-/** Identifies the thing being bumped, so retries at the same door or exit can be counted. */
+/** Identifies the object being bumped so retries can be counted per target. */
 function targetKey(interaction: Interaction): string {
   if (interaction.kind === 'fight') return `fight:${interaction.target.position.x},${interaction.target.position.y}`;
   if (interaction.kind === 'door') return `door:${interaction.door.position.x},${interaction.door.position.y}`;
+  if (interaction.kind === 'chest') return `chest:${interaction.chest.position.x},${interaction.chest.position.y}`;
   return 'exit';
 }
 

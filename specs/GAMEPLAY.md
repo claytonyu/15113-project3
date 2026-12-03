@@ -17,11 +17,11 @@ Contents:
     - Questions come from a chosen question set.
   - Endless: Endless levels. A boss appears every `BOSS_FLOOR_INTERVAL` floors.
   - In either mode, the player can voluntarily end the run at any point. Running out of health also ends the run, including in endless mode.
-- All questions (encountering monster, exiting level, unlocking door) will bring up a question, and are strictly turn-based.
+- Bumping an enemy, unlocked exit, locked door, or unopened chest opens a question. These interactions are turn-based.
 - IMPORTANT: There should be other fun elements (armor/weaspons system, powerups, nonlinearity, risk-reward, "push your luck" (go another level)) that make it fun.
   - v1 focus: nonlinear maps and risk-reward. The rest comes later.
-- Lose condition: the player runs out of health. If this happens, the player is offered an optional review run of the questions they missed in the current run.
-  - The review ends when every missed question has been answered correctly `REVIEW_CORRECT_NEEDED` times. This gives a sense of completion.
+- Lose condition: the player runs out of health. If they confirmed at least one wrong answer during the run, offer an optional review of those cards.
+  - The review ends when every missed question has been answered correctly `REVIEW_CORRECT_NEEDED` times. The correct answers can be nonconsecutive.
   - There is no penalty for not completing it. The player can leave at any time.
   - Missed questions that are answered wrong during the review come back until the threshold is met.
 - Game-related run state is saved at every floor transition; progress within the current floor is not restored. Learning statistics are saved whenever they change. Persistent user upgrades are deferred (see Later Additions in `SPEC.md`).
@@ -40,12 +40,13 @@ Contents:
   - Some optional enemies are review enemies: they ask the player's most missed cards (see `LEARNING.md` > Statistics).
     - They are a different color from other enemies, and defeating one heals `REVIEW_ENEMY_HEAL` HP.
     - They do not appear if no question in the set has been answered wrong yet.
+    - Once there is a missed card, one review enemy replaces an optional enemy on each newly generated floor.
   - Heals never raise HP above max HP. HP can be a half value (for example 7.5).
 - Level layout should not be completely linear. Prefer distinct rooms connected by corridors, while allowing a mixture of layouts. Each floor has one or two main routes and includes optional rooms and side branches. Existing fixed room-design choices may be replaced with probabilistic generation.
   - `OPTIONAL_ROOMS_MIN` to `OPTIONAL_ROOMS_MAX` are proposed starting values for the number of optional rooms.
   - A bypass between the entrance and exit rooms appears with probability `FLOOR_BYPASS_CHANCE`. Locked doors lead to optional rooms.
-  - Chests (`CHESTS_PER_FLOOR_MIN` to `CHESTS_PER_FLOOR_MAX` per floor) are placed on non-linear paths, such as optional rooms and side branches. They are never on the direct route from the entrance to the exit. A chest gives a powerup. Whether opening a chest requires answering a question is not decided.
-  - Defeating a boss drops `BOSS_POWERUP_REWARD_COUNT` powerup(s).
+  - Chests (`CHESTS_PER_FLOOR_MIN` to `CHESTS_PER_FLOOR_MAX` per floor) are placed in optional rooms and side branches. Bumping a chest asks a question. A correct answer opens it and awards a powerup. A wrong answer costs no HP and leaves the chest available to retry.
+  - Defeating a boss drops `BOSS_POWERUP_REWARD_COUNT` powerup(s) directly into the player's inventory. Both loot sources give each powerup equal odds.
 - Procedurally generated levels (random, no shared seed).
 - The final floor of a completed study sprint has a large room with a boss. In endless mode, a boss appears every `BOSS_FLOOR_INTERVAL` floors. A run may also end earlier through death or voluntary termination.
 - Movement details (Proposed):
@@ -87,12 +88,13 @@ Contents:
   - The player turns it on by clicking or tapping its powerup button, or by pressing `DOUBLE_DOWN_KEY`. Pressing it again turns it off. There is no prompt.
   - The button and key only work if the player holds at least one double-down.
   - It is switched on before the question is seen. It lasts one question and then uses up one double-down.
-  - It only takes effect on a question against a medium or larger enemy (`DOUBLE_DOWN_MIN_ENEMY_TIER`). Questions for small enemies, doors, and exits do not use it up.
+  - It only takes effect on a question against a medium or larger enemy (`DOUBLE_DOWN_MIN_ENEMY_TIER`). It stays armed through other questions until switched off or spent.
   - If the answer is correct, the weapon is rolled `DOUBLE_DOWN_ROLLS` times instead of once. Each roll is independent, using the weapon's miss chance and double-damage chance. The player can miss on every roll (0 damage), or double on every roll (4 hits with the starter weapon).
   - If the answer is wrong, the HP lost is multiplied by `DOUBLE_DOWN_WRONG_MULTIPLIER`. Armor dodge still applies.
   - A double-down question counts as one question for the streak. A correct answer adds 1 to the streak, not 2.
   - A double-down question counts once for the streak shield. If the shield is active and the answer is wrong, the shield cancels the HP loss, including the doubled loss, and the streak resets.
 - Powerup: Healing potion. Restores `HEALING_POTION_HEAL` HP. The player uses it by clicking or tapping its powerup button, at any time a question is not open, including between questions in a fight.
+- While the player holds a powerup, the fight pauses between prompts so the player can use an item or choose Next question.
 - Powerup buttons: every powerup has a button on the left side of the screen, on desktop and mobile, sized at least `MIN_TAP_TARGET_PX`. The buttons float over the left edge of the map, so they take no width from it on mobile. A powerup's button is only shown while the player holds at least one.
 - Other powerups or loot:
 

@@ -24,8 +24,22 @@ export class Player {
   armor: Armor;
   /** Correct answers in a row. */
   streak = 0;
-  /** Powerups held. Only data for now; effects arrive with the powerups step. */
+  /** Powerups held for use during this run. */
   inventory: Powerup[] = [];
+  doubleDownArmed = false;
+
+  /** Counts items of the same type for the powerup controls. */
+  countPowerups(id: string): number {
+    return this.inventory.filter((item) => item.id === id).length;
+  }
+
+  /** Consumes one item if present. */
+  spendPowerup(id: string): boolean {
+    const index = this.inventory.findIndex((item) => item.id === id);
+    if (index === -1) return false;
+    this.inventory.splice(index, 1);
+    return true;
+  }
 
   /** Equipment can be passed in so tests and later loot can swap it. */
   constructor(

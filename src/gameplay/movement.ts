@@ -7,6 +7,7 @@
 import {
   samePosition,
   tileAt,
+  type Chest,
   type Direction,
   type Door,
   type Floor,
@@ -24,6 +25,7 @@ export type MoveResult =
   | { type: 'blocked' }
   | { type: 'enemy'; enemy: FloorEnemy }
   | { type: 'door'; door: Door }
+  | { type: 'chest'; chest: Chest }
   | { type: 'exitLocked'; mainEnemiesLeft: number }
   | { type: 'exit' };
 
@@ -54,6 +56,10 @@ export function movePlayer(floor: Floor, direction: Direction): MoveResult {
   if (door && !door.open) {
     return { type: 'door', door };
   }
+  const chest = floor.chests.find((placed) => samePosition(placed.position, target));
+  if (chest) {
+    return { type: 'chest', chest };
+  }
   if (samePosition(floor.exit, target)) {
     const mainEnemiesLeft = countMainEnemiesLeft(floor);
     return mainEnemiesLeft > 0 ? { type: 'exitLocked', mainEnemiesLeft } : { type: 'exit' };
@@ -70,6 +76,11 @@ export function defeatEnemy(floor: Floor, enemy: FloorEnemy): void {
 /** Opens a door for the rest of the floor, so it never asks again. */
 export function unlockDoor(door: Door): void {
   door.open = true;
+}
+
+/** Removes a collected chest from the floor. */
+export function collectChest(floor: Floor, chest: Chest): void {
+  floor.chests = floor.chests.filter((placed) => placed !== chest);
 }
 
 export function countMainEnemiesLeft(floor: Floor): number {

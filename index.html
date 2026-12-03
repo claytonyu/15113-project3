@@ -34,6 +34,7 @@
           <button type="button" id="simulate-correct">Simulate correct</button>
           <button type="button" id="simulate-wrong">Simulate wrong</button>
         </div>
+        <button type="button" id="next-fight-question" hidden>Next question</button>
         <button type="button" id="end-run">End run</button>
       </header>
       <p id="message" role="status" aria-live="polite"></p>
@@ -47,7 +48,21 @@
       <h1 id="summary-title"></h1>
       <p id="summary-message"></p>
       <dl id="summary-stats"></dl>
-      <button type="button" id="back-to-title">Back to title</button>
+      <div class="mode-buttons">
+        <button type="button" id="start-review" hidden>Review missed questions</button>
+        <button type="button" id="back-to-title">Back to title</button>
+      </div>
+    </section>
+
+    <section id="review-screen" class="screen menu" hidden>
+      <h1>Review missed questions</h1>
+      <p id="review-progress" role="status"></p>
+      <div id="review-question"></div>
+      <div id="review-debug-controls" class="mode-buttons" hidden>
+        <button type="button" id="review-simulate-correct">Simulate correct</button>
+        <button type="button" id="review-simulate-wrong">Simulate wrong</button>
+      </div>
+      <button type="button" id="leave-review">Back to summary</button>
     </section>
   </main>
   <script type="module" src="/src/main.ts"></script>

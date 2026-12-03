@@ -32,6 +32,7 @@ body {
 
 .menu button,
 #end-run,
+#next-fight-question,
 .debug-controls button {
   min-height: var(--min-tap);
   padding: 0 1.5rem;
@@ -45,11 +46,22 @@ body {
 
 .menu button:hover,
 .menu button:focus-visible,
+#next-fight-question:hover,
+#next-fight-question:focus-visible,
 #end-run:hover,
 #end-run:focus-visible,
 .debug-controls button:not(:disabled):hover,
 .debug-controls button:focus-visible {
   background: #3d3649;
+}
+
+#review-screen {
+  overflow: auto;
+}
+
+#review-screen > .mode-buttons,
+#leave-review {
+  margin-top: 0.75rem;
 }
 
 .debug-toggle {

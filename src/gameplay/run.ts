@@ -12,15 +12,22 @@
  * A fight stays pending until the enemy or the player is defeated. A door or
  * exit asks one question per bump, so a wrong answer lets the player walk away.
  */
-import { BOSS_FLOOR_INTERVAL, FLOOR_CLEAR_HEAL, SPRINT_FLOORS } from '../config.ts';
+import {
+  BOSS_FLOOR_INTERVAL, BOSS_POWERUP_REWARD_COUNT, FLOOR_CLEAR_HEAL,
+  HEALING_POTION_HEAL, OPTIONAL_ENEMY_HEAL, POWERUP_DEFINITIONS, REVIEW_ENEMY_HEAL, SPRINT_FLOORS,
+} from '../config.ts';
 import { ENEMY_LEGEND } from '../data/floors.ts';
 import { SAMPLE_SET } from '../data/sampleSet.ts';
-import { parseFloor, type Direction, type Door, type Floor, type FloorDefinition, type FloorEnemy } from '../model/floor.ts';
+import { parseFloor, type Chest, type Direction, type Door, type Floor, type FloorDefinition, type FloorEnemy } from '../model/floor.ts';
+import { Powerup } from '../model/gameObjects.ts';
+import type { Question } from '../model/question.ts';
 import { resolveAnswer, type CombatResult } from './combat.ts';
 import { generateFloor } from './floorGeneration.ts';
-import { defeatEnemy, movePlayer, unlockDoor, type MoveResult } from './movement.ts';
+import { collectChest, defeatEnemy, movePlayer, unlockDoor, type MoveResult } from './movement.ts';
 import { Player } from './player.ts';
 import { QuizSession } from '../learning/quizSession.ts';
+import { ReviewRun } from '../learning/reviewRun.ts';
+import { mostMissedQuestions } from '../learning/stats.ts';
 import type { Rng } from '../shared/random.ts';
 
 export type RunMode = 'sprint' | 'endless';
@@ -31,12 +38,14 @@ export type FloorOffset = -1 | 1;
 export type Interaction =
   | { kind: 'fight'; target: FloorEnemy }
   | { kind: 'door'; door: Door }
+  | { kind: 'chest'; chest: Chest }
   | { kind: 'exit' };
 
 /** What one answer did, so the UI can show feedback. */
 export type AnswerOutcome =
-  | { kind: 'fight'; target: FloorEnemy; combat: CombatResult }
+  | { kind: 'fight'; target: FloorEnemy; combat: CombatResult; healed: number; rewards: Powerup[] }
   | { kind: 'door'; correct: boolean; levelsGained: number }
+  | { kind: 'chest'; correct: boolean; levelsGained: number; reward: Powerup | null }
   /** `healed` is the floor-clear heal actually restored (0 on a wrong answer). */
   | { kind: 'exit'; correct: boolean; levelsGained: number; healed: number };
 
@@ -89,8 +98,10 @@ export class Run {
   correctCount = 0;
   private currentFloorNumber = 1;
   private readonly rng: Rng;
+  private readonly now?: () => number;
   private readonly floorOverrides?: readonly FloorDefinition[];
   private readonly debugFloors: Map<number, DebugFloorVisit> | null;
+  private review: ReviewRun | null = null;
 
   constructor(options: RunOptions = {}) {
     this.mode = options.mode ?? 'sprint';
@@ -102,6 +113,7 @@ export class Run {
     this.floorOverrides = options.floors?.slice();
     this.totalFloors = this.mode === 'endless' ? null : (this.floorOverrides?.length ?? SPRINT_FLOORS);
     this.rng = options.rng ?? Math.random;
+    this.now = options.now;
     this.session = new QuizSession(SAMPLE_SET, { rng: this.rng, now: options.now });
     this.floor = this.loadFloor(1);
   }
@@ -135,6 +147,39 @@ export class Run {
     return this.answer(correct);
   }
 
+  /** The ranked practice cards for a review enemy, if one is being fought. */
+  get reviewEnemyQuestions(): Question[] | undefined {
+    if (this.pending?.kind !== 'fight' || this.pending.target.role !== 'review') return undefined;
+    return mostMissedQuestions(this.session.questionSet, this.session.stats);
+  }
+
+  /** Arms or disarms a held item before the player sees the next question. */
+  toggleDoubleDown(): boolean | null {
+    if (this.status !== 'playing' || this.session.current
+      || this.player.countPowerups(POWERUP_DEFINITIONS.double_down.id) === 0) return null;
+    this.player.doubleDownArmed = !this.player.doubleDownArmed;
+    return this.player.doubleDownArmed;
+  }
+
+  /** Spends a held potion while the prompt is closed and restores up to max HP. */
+  useHealingPotion(): number | null {
+    if (this.status !== 'playing' || this.session.current
+      || !this.player.spendPowerup(POWERUP_DEFINITIONS.healing_potion.id)) return null;
+    return this.player.heal(HEALING_POTION_HEAL);
+  }
+
+  /** Shows review only after a loss with unfinished practice cards. */
+  get canReview(): boolean {
+    return this.status === 'lost' && this.session.missedQuestionIds.size > 0 && !this.review?.complete;
+  }
+
+  /** Starts or resumes the optional review of cards missed in this run. */
+  startReview(): ReviewRun | null {
+    if (!this.canReview) return null;
+    this.review ??= new ReviewRun(this.session, { rng: this.rng, now: this.now });
+    return this.review;
+  }
+
   /** Ends play at any point. Only already confirmed answers count. */
   end(): void {
     if (this.status !== 'playing') return;
@@ -157,6 +202,8 @@ export class Run {
       this.pending = { kind: 'fight', target: result.enemy };
     } else if (result.type === 'door') {
       this.pending = { kind: 'door', door: result.door };
+    } else if (result.type === 'chest') {
+      this.pending = { kind: 'chest', chest: result.chest };
     } else if (result.type === 'exit') {
       this.pending = { kind: 'exit' };
     }
@@ -176,7 +223,7 @@ export class Run {
     if (pending.kind === 'fight') {
       return this.answerFight(pending.target, correct);
     }
-    // Doors and exits cost no HP and ask once per bump, so the player can walk away.
+    // Locks and exits ask once per bump and do not cost HP.
     this.pending = null;
     const { levelsGained } = this.player.scoreAnswer(correct);
     if (pending.kind === 'door') {
@@ -184,6 +231,11 @@ export class Run {
         unlockDoor(pending.door);
       }
       return { kind: 'door', correct, levelsGained };
+    }
+    if (pending.kind === 'chest') {
+      const reward = correct ? this.awardPowerup() : null;
+      if (reward) collectChest(this.floor, pending.chest);
+      return { kind: 'chest', correct, levelsGained, reward };
     }
     const healed = correct ? this.clearFloor() : 0;
     return { kind: 'exit', correct, levelsGained, healed };
@@ -206,14 +258,30 @@ export class Run {
   /** The fight stays pending until one side is defeated. */
   private answerFight(target: FloorEnemy, correct: boolean): AnswerOutcome {
     const combat = resolveAnswer(this.player, target.enemy, correct, this.floorNumber, this.rng);
+    let healed = 0;
+    let rewards: Powerup[] = [];
     if (combat.enemyDefeated) {
       defeatEnemy(this.floor, target);
       this.pending = null;
+      if (target.role !== 'main') {
+        healed = this.player.heal(target.role === 'review' ? REVIEW_ENEMY_HEAL : OPTIONAL_ENEMY_HEAL);
+      }
+      if (target.enemy.tier === 'boss') {
+        rewards = Array.from({ length: BOSS_POWERUP_REWARD_COUNT }, () => this.awardPowerup());
+      }
     } else if (combat.playerDefeated) {
       this.pending = null;
       this.status = 'lost';
     }
-    return { kind: 'fight', target, combat };
+    return { kind: 'fight', target, combat, healed, rewards };
+  }
+
+  /** Rolls equally among the available powerups and adds the item to inventory. */
+  private awardPowerup(): Powerup {
+    const choices = Object.values(POWERUP_DEFINITIONS);
+    const reward = new Powerup(choices[Math.floor(this.rng() * choices.length)]!);
+    this.player.inventory.push(reward);
+    return reward;
   }
 
   /** Heals, then wins the run on the last floor or loads the next one. Returns the HP healed. */
@@ -249,9 +317,10 @@ export class Run {
     const isBossFloor = this.mode === 'endless'
       ? floorNumber % BOSS_FLOOR_INTERVAL === 0
       : floorNumber === this.totalFloors;
+    const includeReviewEnemies = mostMissedQuestions(this.session.questionSet, this.session.stats).length > 0;
     const definition = this.floorOverrides?.[floorNumber - 1]
-      ?? generateFloor(floorNumber, isBossFloor, this.rng);
-    const floor = parseFloor(definition, ENEMY_LEGEND, { includeReviewEnemies: false });
+      ?? generateFloor(floorNumber, isBossFloor, this.rng, includeReviewEnemies);
+    const floor = parseFloor(definition, ENEMY_LEGEND, { includeReviewEnemies });
     this.debugFloors?.set(floorNumber, { floor, pending: null, cleared: false });
     return floor;
   }

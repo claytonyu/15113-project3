@@ -19,7 +19,7 @@ Each question should be in a standard format, with these fields:
 A question set has an `id`, a `name`, and a list of `questions`. The bundled sample set is a placeholder for now; its real content is not decided.
 
 ## Flashcards and Answering
-- What triggers a question: bumping an enemy, exiting a level, unlocking a door.
+- What triggers a question: bumping an enemy, exiting a level, unlocking a door, or opening a chest.
 - What is blocked until the player answers: the interaction itself. The player cannot pass an enemy, exit, or door without a correct answer. The game is turn-based, so nothing else happens while a question is open.
 - Answer formats (v1): multiple choice and typed.
   - Multiple choice: shows `MC_OPTION_COUNT` options. If the set has too few other answers to fill every option, the remaining options are `None` and are not displayed.
@@ -35,7 +35,7 @@ A question set has an `id`, a `name`, and a list of `questions`. The bundled sam
   - The result is final, and its consequences apply (damage, HP loss, scheduling), only when the user presses "OK" / "Continue".
   - Proposed: the override button toggles, so pressing it again before "Continue" undoes it.
 - Wrong-answer consequence: the player loses HP, scaled with depth. The correct answer is revealed.
-  - Doors and exits cost no HP. The player can keep trying until they succeed, and is not locked there (they can walk away).
+  - Doors, exits, and chests cost no HP. The player can keep trying until they succeed or walk away.
 - Retries: the next attempt at the same enemy, door, or exit asks a different question if possible. The quiz session tracks this, not the combat system.
   - Proposed: the session never asks the question just asked when the set has another, which covers retries without the caller saying which interaction it is.
 - Mobile: when the keyboard is open, the question is displayed above the keyboard.
@@ -70,3 +70,4 @@ A question set has an `id`, a `name`, and a list of `questions`. The bundled sam
     - A line shows the running average.
   - Show the most missed cards: the questions answered wrong the most times.
     - One function in the learning logic picks the most missed questions. The statistics screen and review enemies (see `GAMEPLAY.md` > Level Layout) both use it.
+    - Cards with equal miss counts are ranked by their share of wrong answers, then by set order.

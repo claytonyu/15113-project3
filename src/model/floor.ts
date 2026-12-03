@@ -37,6 +37,11 @@ export interface Door {
   open: boolean;
 }
 
+/** An unopened chest. Its tile becomes walkable once collected. */
+export interface Chest {
+  position: Position;
+}
+
 export interface Floor {
   id: string;
   width: number;
@@ -48,6 +53,7 @@ export interface Floor {
   exit: Position;
   player: Position;
   doors: Door[];
+  chests: Chest[];
   enemies: FloorEnemy[];
   /** True when the floor has a boss-tier enemy (its boss room). */
   isBossFloor: boolean;
@@ -56,7 +62,7 @@ export interface Floor {
 /**
  * A floor as text, one string per row. Shorter rows are padded with
  * void. Characters: ' ' void, '#' wall, '.' floor, '@' entrance, '>' exit,
- * '+' door, and any character in the `EnemyLegend` for an enemy.
+ * '+' door, 'c' chest, and any character in the `EnemyLegend` for an enemy.
  */
 export interface FloorDefinition {
   id: string;
@@ -86,6 +92,7 @@ export function parseFloor(definition: FloorDefinition, legend: EnemyLegend, opt
   const entrances: Position[] = [];
   const exits: Position[] = [];
   const doors: Door[] = [];
+  const chests: Chest[] = [];
   const enemies: FloorEnemy[] = [];
 
   for (let y = 0; y < height; y++) {
@@ -109,6 +116,8 @@ export function parseFloor(definition: FloorDefinition, legend: EnemyLegend, opt
         exits.push(position);
       } else if (char === '+') {
         doors.push({ position, open: false });
+      } else if (char === 'c') {
+        chests.push({ position });
       } else if (placement) {
         if (placement.role !== 'review' || includeReview) {
           enemies.push({ enemy: new Enemy(placement.definition), position, role: placement.role });
@@ -137,6 +146,7 @@ export function parseFloor(definition: FloorDefinition, legend: EnemyLegend, opt
     exit,
     player: { ...entrance },
     doors,
+    chests,
     enemies,
     isBossFloor: enemies.some((placed) => placed.enemy.tier === 'boss'),
   };

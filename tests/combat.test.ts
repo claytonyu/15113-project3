@@ -70,6 +70,8 @@ test('a correct hit removes hits, gives XP, and raises the streak', () => {
   assert.deepEqual(result, {
     correct: true,
     roll: 'hit',
+    rolls: ['hit'],
+    doubleDown: false,
     damageDealt: sword.damage,
     hpLost: 0,
     dodged: false,
@@ -127,6 +129,8 @@ test('a wrong answer costs baseDamage plus depth bonus and resets the streak', (
   assert.deepEqual(result, {
     correct: false,
     roll: null,
+    rolls: [],
+    doubleDown: false,
     damageDealt: 0,
     hpLost: expectedLoss,
     dodged: false,

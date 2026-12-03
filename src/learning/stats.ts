@@ -4,6 +4,7 @@
  * compact tuple shapes the spec gives, so saving (step 7) can store it as is.
  */
 import { ANSWER_LOG_MAX, CORRECT_TO_TYPED } from '../config.ts';
+import type { Question, QuestionSet } from '../model/question.ts';
 
 /**
  * [shown, wrong, streak, lastSeen]. `lastSeen` is the encounter number when
@@ -33,6 +34,16 @@ export function createSetStats(): SetStats {
 /** Progress for a question, or the never-asked default if it has none yet. */
 export function progressFor(stats: SetStats, questionId: string): QuestionProgress {
   return stats.progress[questionId] ?? [0, 0, 0, 0];
+}
+
+/** Ranks missed cards by total misses, then by the fraction of answers missed. */
+export function mostMissedQuestions(set: QuestionSet, stats: SetStats): Question[] {
+  return set.questions
+    .map((question) => ({ question, progress: progressFor(stats, question.id) }))
+    .filter(({ progress }) => progress[1] > 0)
+    .sort(({ progress: [shownA, wrongA] }, { progress: [shownB, wrongB] }) =>
+      wrongB - wrongA || wrongB / shownB - wrongA / shownA)
+    .map(({ question }) => question);
 }
 
 /** Typed once the question has CORRECT_TO_TYPED correct answers in a row. */

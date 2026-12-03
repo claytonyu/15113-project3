@@ -4,8 +4,11 @@
  * asking questions until the result reports a defeated enemy or player.
  * Rules read enemy, weapon, and armor properties and never check ids.
  */
-import { DEPTH_DAMAGE_STEP } from '../config.ts';
-import type { Enemy, Weapon } from '../model/gameObjects.ts';
+import {
+  DEPTH_DAMAGE_STEP, DOUBLE_DOWN_MIN_ENEMY_TIER, DOUBLE_DOWN_ROLLS,
+  DOUBLE_DOWN_WRONG_MULTIPLIER, POWERUP_DEFINITIONS,
+} from '../config.ts';
+import { isTierAtLeast, type Enemy, type Weapon } from '../model/gameObjects.ts';
 import type { Player } from './player.ts';
 import type { Rng } from '../shared/random.ts';
 
@@ -14,8 +17,10 @@ export type WeaponRoll = 'miss' | 'hit' | 'double';
 /** What one answer did, so the UI can show feedback. */
 export interface CombatResult {
   correct: boolean;
-  /** The weapon roll on a correct answer; null on a wrong answer. */
+  /** The first weapon roll on a correct answer; null on a wrong answer. */
   roll: WeaponRoll | null;
+  rolls: WeaponRoll[];
+  doubleDown: boolean;
   /** Hits the roll dealt, before stopping at the enemy's remaining hits. */
   damageDealt: number;
   /** HP the hit cost after dodge and shield, before stopping at 0 HP. */
@@ -64,9 +69,14 @@ export function resolveAnswer(
   if (enemy.hitsRemaining <= 0 || player.isDefeated) {
     throw new Error('The fight is already over.');
   }
+  const eligible = isTierAtLeast(enemy.tier, DOUBLE_DOWN_MIN_ENEMY_TIER);
+  const doubleDown = player.doubleDownArmed && eligible && player.spendPowerup(POWERUP_DEFINITIONS.double_down.id);
+  if (doubleDown) player.doubleDownArmed = false;
   const result: CombatResult = {
     correct,
     roll: null,
+    rolls: [],
+    doubleDown,
     damageDealt: 0,
     hpLost: 0,
     dodged: false,
@@ -78,10 +88,14 @@ export function resolveAnswer(
   };
 
   if (correct) {
-    const { roll, damage } = rollWeapon(player.weapon, rng);
-    result.roll = roll;
-    result.damageDealt = damage;
-    enemy.hitsRemaining = Math.max(0, enemy.hitsRemaining - damage);
+    const count = doubleDown ? DOUBLE_DOWN_ROLLS : 1;
+    for (let index = 0; index < count; index++) {
+      const { roll, damage } = rollWeapon(player.weapon, rng);
+      result.rolls.push(roll);
+      result.damageDealt += damage;
+    }
+    result.roll = result.rolls[0] ?? null;
+    enemy.hitsRemaining = Math.max(0, enemy.hitsRemaining - result.damageDealt);
   } else {
     // The shield is checked before armor, so a shielded hit makes no dodge roll.
     if (player.shieldActive) {
@@ -89,7 +103,7 @@ export function resolveAnswer(
     } else if (rng() < player.armor.dodgeChance) {
       result.dodged = true;
     } else {
-      result.hpLost = wrongAnswerDamage(enemy, floorNumber);
+      result.hpLost = wrongAnswerDamage(enemy, floorNumber) * (doubleDown ? DOUBLE_DOWN_WRONG_MULTIPLIER : 1);
       player.loseHp(result.hpLost);
     }
   }

@@ -95,6 +95,9 @@ export class MapView {
     if (door) {
       return door.open ? marker('door door-open', '', 'Open door') : marker('door', 'D', 'Locked door');
     }
+    if (floor.chests.some((chest) => samePosition(chest.position, position))) {
+      return marker('chest', 'C', 'Locked chest');
+    }
     if (samePosition(floor.exit, position)) {
       return exitOpen ? marker('exit', '>', 'Exit') : marker('exit exit-locked', '>', 'Exit (locked)');
     }

@@ -3,6 +3,8 @@
  * the middle, with room for a bypass above and optional branches below.
  */
 import {
+  CHESTS_PER_FLOOR_MAX,
+  CHESTS_PER_FLOOR_MIN,
   FLOOR_BYPASS_CHANCE,
   FLOOR_HEIGHT_TILES,
   FLOOR_QUESTION_BUDGET_CAP,
@@ -41,7 +43,12 @@ const OPTIONAL_MARKERS = ENEMY_PLACEMENTS
   .map(([marker]) => marker);
 
 /** Builds one floor, keeping locked doors and optional enemies off both main routes. */
-export function generateFloor(floorNumber: number, isBossFloor: boolean, rng: Rng = Math.random): FloorDefinition {
+export function generateFloor(
+  floorNumber: number,
+  isBossFloor: boolean,
+  rng: Rng = Math.random,
+  includeReviewEnemy = false,
+): FloorDefinition {
   const grid = Array.from({ length: FLOOR_HEIGHT_TILES }, () => Array<string>(FLOOR_WIDTH_TILES).fill(' '));
   const spineY = Math.floor(FLOOR_HEIGHT_TILES / 2) - 1;
   const columnWidth = Math.floor(FLOOR_WIDTH_TILES / MAIN_ROOM_COUNT);
@@ -80,7 +87,9 @@ export function generateFloor(floorNumber: number, isBossFloor: boolean, rng: Rn
   }
 
   const sideRoomCount = randomInt(OPTIONAL_ROOMS_MIN, OPTIONAL_ROOMS_MAX, rng);
-  for (const { left, center, mainRoom } of shuffle(columns, rng).slice(0, sideRoomCount)) {
+  const chestSpots: Position[] = [];
+  const sideRooms = shuffle(columns, rng).slice(0, sideRoomCount);
+  for (const [index, { left, center, mainRoom }] of sideRooms.entries()) {
     const width = randomInt(NORMAL_ROOM_WIDTH_MIN, NORMAL_ROOM_WIDTH_MAX, rng);
     const height = randomInt(NORMAL_ROOM_HEIGHT_MIN, NORMAL_ROOM_HEIGHT_MAX, rng);
     const y = FLOOR_HEIGHT_TILES - height - 1;
@@ -90,7 +99,15 @@ export function generateFloor(floorNumber: number, isBossFloor: boolean, rng: Rn
     const tiles = carveRoom(grid, { x: randomInt(left, left + columnWidth - width - 2, rng), y, width, height });
     grid[y - 1]![center] = '+';
     const enemy = shuffle(tiles.filter((tile) => tile.y > y), rng)[0]!;
-    grid[enemy.y]![enemy.x] = OPTIONAL_MARKERS[randomInt(0, OPTIONAL_MARKERS.length - 1, rng)]!;
+    grid[enemy.y]![enemy.x] = includeReviewEnemy && index === 0
+      ? 'r'
+      : OPTIONAL_MARKERS[randomInt(0, OPTIONAL_MARKERS.length - 1, rng)]!;
+    // Keep the entrance row clear so each branch has room to approach its loot.
+    chestSpots.push(...tiles.filter((tile) => tile.y > y && tile !== enemy));
+  }
+  const chestCount = randomInt(CHESTS_PER_FLOOR_MIN, CHESTS_PER_FLOOR_MAX, rng);
+  for (const { x, y } of shuffle(chestSpots, rng).slice(0, chestCount)) {
+    grid[y]![x] = 'c';
   }
 
   // Passable tiles need walls along their edges. Leave the rest as void so

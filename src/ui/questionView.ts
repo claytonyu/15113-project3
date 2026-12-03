@@ -20,6 +20,7 @@ export function askQuestion(
   container: HTMLElement,
   session: QuizSession,
   onConfirmed: (result: AnswerResult) => void,
+  openQuestion: () => AskedQuestion = () => session.next(),
 ): () => void {
   const root = document.createElement('div');
   const keyboardListener = new AbortController();
@@ -27,7 +28,7 @@ export function askQuestion(
   root.style.setProperty('--min-tap', `${MIN_TAP_TARGET_PX}px`);
   container.replaceChildren(root);
 
-  const asked = session.next();
+  const asked = openQuestion();
   root.append(renderQuestion(asked, (answer) => {
     keyboardListener.abort();
     showReveal(session.submit(answer));
