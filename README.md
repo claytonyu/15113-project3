@@ -1,28 +1,81 @@
-# 15-113 Final Capstone - Project 3
+# 15-114 Final Capstone - Quizblade
+Quizblade is a dungeon crawler-like learning game where in order to fight, you must answer a quiz question. You're stuck in a cavern and have to fight multiple levels of enemies until you face the boss at the end!
 
-Requirements: 
-The README should explain: what the project does, how to use it, which features you are most proud of, how to run it locally, and how secrets (if any) are handled. (Note that even if you deploy in github pages, this should be a new README for just this project.) Write this yourself, and briefly summarize how you used AI on this project, with citations for anything that produced a substantial portion of the code. Any AI-generated documentation goes at the bottom, under a heading that labels it as such.
+<p align="center">
+    <img src="readme_screenshots/screenshot_map.png" width="50%">
+</p>
 
-Read [`SPEC.md`](SPEC.md) first before reading the others.
 
-Run `npm run dev` and open the local Vite address to play.
+## How to Play
+Visit [https://claytonyu.github.io/quizblade/](https://claytonyu.github.io/quizblade/) to see the webapp. (Works on both desktop and mobile)
 
-## Step 8 appearance and feedback
+Choose *Study Sprint* to play seven-floor run (~15 minutes), or play an *Endless Run*!
 
-Change art or sound files in the [asset catalog](src/ui/skin/assets.ts). The [theme](src/ui/theme.css) defines colors and type, the [audio cues](src/ui/skin/cues.ts) control playback, and the [impact system](src/ui/skin/impacts.ts) handles lunges and damage or healing popups. Enemy names, sprite keys, and stats are defined in [`src/config.ts`](src/config.ts).
+To beat a level, you'll need to defeat a certain number of enemies on the main path. Run into them my moving with WASD, the arrow keys, or tapping.
+Correct answers attack the enemies, but incorrect answers damage you. There's some randomness in this game to keep you on edge!
+Level up and gain health as you win, and attack optional enemies and unlock chests to get powerups.
 
-Open [`/step8-preview.html`](step8-preview.html) on the dev server to audition the combat feedback in a repeatable encounter. A correct answer shows a hit. The first wrong answer uses the starting shield and the second deals damage. The sound sample buttons play each clip directly. Game sound is controlled from the title or dungeon HUD, and motion respects the browser's reduced-motion preference.
 
-### Asset credits
+## Weighted Scheduling Model for Questions
+Each question is first presented to you a multiple-choice question, pulled randomly from the question set you select. Drawing from similar learning platforms, the questions you get incorrect, are more likely to show up and get reinforced.
+<p align="center">
+    <img src="readme_screenshots/screenshot_question.png" width="30%">
+</p>
+Once you've answered a question correctly a few times, that question will appear to you as a typed-answer question (testing your recall, instead of recognition)!
 
+I'm most proud of this feature because I spent a while looking up models similar to spaced repetition systems (including Leitner, SM-2, Duolingo's half-life method) and tweaking it with Claude to produce something that works in this game.
+
+
+## Custom Question Sets
+On the front page, press "Manage Question Sets" to manage the question sets your questions are randomly chosen from. You start off with five question sets, but you can edit them, and create your own!
+
+<p align="center">
+    <img src="readme_screenshots/screenshot_setmanager.png" width="50%">
+</p>
+
+This constitutes the "database" criteria of the project - these question sets are stored and retrieved from the browser's localStorage. Users can also import their own as a `.tsv` file.
+
+### TSV Format For Questions
+Each line is a question with three mandatory components, separated by tabs.
+- Question type: `recall` (only question type as of now)
+- Question prompt
+- Question answers: If multiple are accepted, separate them with tabs. The first one is the canonical one, and will show up on MCQs.
+
+**Example:**
+```
+recall	What is the capital of the United States?	Washington, D.C.	Washington DC
+```
+
+
+## Statistics
+The web app tracks your past 50 answers and displays a graph showing which ones were correct or incorrect. It also shows your most missed cards. Click "Learning Stats" on the front page to view them!
+
+<p align="center">
+    <img src="readme_screenshots/screenshot_statistics.png" width="80%">
+</p>
+
+# Logistics
+
+## How to Run Locally
+To run this project locally, install Node.js version 26. Then run:
+Then run
+```bash
+npm install
+npm run dev
+```
+Open the URL that is printed. This is likely [http://localhost:5173](http://localhost:5173).
+
+## AI Usage
+The majority of this project's code was created and edited with assistance with generative AI. Throughout this process, I used a variety of methods, including Codex in the terminal, Claude in the Kiro IDE, and Claude in the browser. See the [`prompt_log.md`](prompt_log.md) for more information, and the [`prompts`](prompts) folder for more verbatim prompts.
+
+## Future Ideas
+Given more time, I would like to expand on the project. See [`REFLECTION.md`](REFLECTION.md) for more information on this.
+
+## Asset credits
+(AI-generated documentation)
 
 Music: "Chase" Kevin MacLeod (incompetech.com)
 Licensed under Creative Commons: By Attribution 4.0 License
 http://creativecommons.org/licenses/by/4.0/
 
-The game and preview include the following assets by Kenney (Kenney Vleugels), released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Copies were sourced from the corresponding OpenGameArt archives.
-
-| Pack | Files used |
-| --- | --- |
-| [Tiny Dungeon](https://kenney.nl/assets/tiny-dungeon) | PNG tiles `0000`–`0003`, `0013`, `0015`, `0021`, `0025`–`0027`, `0029`, `0040`, `0045`, `0048`, `0049`, `0089`, `0097`, `0102`, `0108`, `0110`, `0111`, `0121`, `0122`, `0124` |
-| [RPG Audio](https://kenney.nl/assets/rpg-audio) | `beltHandle2`, `bookPlace1`, `cloth2`, `creak1`, `doorOpen_1`, `drawKnife2`, `dropLeather`, `footstep05`, `footstep08`, `knifeSlice2`, `metalClick`, `metalLatch`, `metalPot2`. Converted from OGG to mono MP3, with filtering and trimming for quieter movement and challenge cues. |
+The game and preview include the following assets by Kenney (Kenney Vleugels), released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Copies were sourced [Tiny Dungeon](https://kenney.nl/assets/tiny-dungeon) and [RPG Audio](https://kenney.nl/assets/rpg-audio).
