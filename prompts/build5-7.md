@@ -9,8 +9,6 @@ Update the SPEC first, then confirm with me before starting task 5.
 
 ---
 
-Creating DEBUG MODE
-
 This isn't in the SPEC, so add it as a new section. Create a "debug" mode (this is similar to the map.html file previously created). Create two arrows on the HUD to allow the user to quickly flip between levels (when going to a previously-generated level, the old level and all its information should be there, if possible). If pressing the arrow to go deeper and the level hasn't been generated yet, let the user auto-generate the level instantaneously and enter it, even if the current level hasn't finished. Also bound the level skipping, with reason (ex can't go higher when only on the first floor, can't go lower when on the boss floor for study sprint). One caveat for skipping a level: if difficulty is determined based on #enemies killed, simulate killing the enemies before generating the next level. While fighting enemies, allow the user to simulate a correct answer and a wrong answer (still simulate the random rolls, though).
 
 ---

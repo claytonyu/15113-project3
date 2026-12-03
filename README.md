@@ -1,4 +1,6 @@
 # 15-114 Final Capstone - Quizblade
+*Note: This project was originally made for the course 15-114 Effective Coding with AI.*
+
 Quizblade is a dungeon crawler-like learning game where in order to fight, you must answer a quiz question. You're stuck in a cavern and have to fight multiple levels of enemies until you face the boss at the end!
 
 <p align="center">
@@ -58,7 +60,6 @@ The web app tracks your past 50 answers and displays a graph showing which ones 
 
 ## How to Run Locally
 To run this project locally, install Node.js version 26. Then run:
-Then run
 ```bash
 npm install
 npm run dev
