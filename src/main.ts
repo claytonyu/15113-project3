@@ -49,7 +49,7 @@ const resumeButtons = {
 const modeNames = { sprint: 'study sprint', endless: 'endless run' };
 const pauseButton = getElement<HTMLButtonElement>('pause-run');
 const endButton = getElement<HTMLButtonElement>('end-run');
-const debugToggle = getElement<HTMLInputElement>('debug-mode');
+const debugModeIndicator = getElement('debug-mode-indicator');
 const debugFloorControls = getElement('debug-floor-controls');
 const floorUp = getElement<HTMLButtonElement>('floor-up');
 const floorDown = getElement<HTMLButtonElement>('floor-down');
@@ -85,6 +85,7 @@ let questionSets: QuestionSet[] = [];
 let selectedSets: QuestionSet[] = [];
 const statsBySet = new Map<string, SetStats>();
 let hasCheckpoint = false;
+let debugModeEnabled = false;
 let presentingOutcome = false;
 const facedChallenges = new WeakSet<object>();
 const HINT_KEY = 'dungeon-flashcards.first-encounter';
@@ -219,7 +220,7 @@ function reportSaveFailure(text: string): void {
 /** Updates per-mode resume actions with the saved entrance floor. */
 function refreshResumeButtons(): void {
   for (const mode of ['sprint', 'endless'] as const) {
-    const saved = debugToggle.checked ? null : storage.loadCheckpoint(mode);
+    const saved = debugModeEnabled ? null : storage.loadCheckpoint(mode);
     const button = resumeButtons[mode];
     button.hidden = !saved;
     if (saved) {
@@ -231,6 +232,13 @@ function refreshResumeButtons(): void {
   const hide = resumeButtons.sprint.hidden && resumeButtons.endless.hidden;
   getElement('resume-buttons').hidden = hide;
   getElement('resume-help').hidden = hide;
+}
+
+/** Toggles debug mode from the title screen without exposing a menu control. */
+function toggleDebugMode(): void {
+  debugModeEnabled = !debugModeEnabled;
+  debugModeIndicator.hidden = !debugModeEnabled;
+  refreshResumeButtons();
 }
 
 /** Returns to the title, leaving any saved checkpoint available for resume. */
@@ -245,14 +253,14 @@ function showTitle(): void {
 function startRun(mode: RunMode): void {
   refreshQuestionSets();
   if (selectedSets.length === 0) return;
-  if (!debugToggle.checked && storage.loadCheckpoint(mode)
+  if (!debugModeEnabled && storage.loadCheckpoint(mode)
     && !window.confirm(`Starting a new ${modeNames[mode]} replaces the saved one. Start a new run?`)) return;
   openRun(mode, selectedSets);
 }
 
 /** Opens the chosen checkpoint if it is still available. */
 function resumeRun(mode: RunMode): void {
-  const saved = debugToggle.checked ? null : storage.loadCheckpoint(mode);
+  const saved = debugModeEnabled ? null : storage.loadCheckpoint(mode);
   if (!saved) {
     refreshResumeButtons();
     return;
@@ -267,7 +275,7 @@ function resumeRun(mode: RunMode): void {
 
 /** Wires persistence only for normal runs, including their review sessions. */
 function openRun(mode: RunMode, questionSets: QuestionSet[], checkpoint?: RunCheckpoint): void {
-  const debug = debugToggle.checked;
+  const debug = debugModeEnabled;
   hasCheckpoint = checkpoint !== undefined;
   run = debug ? new Run({ mode, debug, questionSets }) : new Run({
     mode, checkpoint, questionSets,
@@ -625,6 +633,12 @@ function simulateReviewAnswer(correct: boolean): void {
 }
 
 document.addEventListener('keydown', (event) => {
+  // Debug mode is intentionally only available before a run begins.
+  if (!titleScreen.hidden && !event.ctrlKey && !event.metaKey && !event.altKey
+    && event.key.toLowerCase() === 'd') {
+    if (!event.repeat) toggleDebugMode();
+    return;
+  }
   // Leave browser shortcuts (Ctrl/Cmd + key) alone.
   if (dungeonScreen.hidden || event.ctrlKey || event.metaKey || event.altKey) {
     return;
@@ -647,7 +661,6 @@ sprintButton.addEventListener('click', () => startRun('sprint'));
 endlessButton.addEventListener('click', () => startRun('endless'));
 resumeButtons.sprint.addEventListener('click', () => resumeRun('sprint'));
 resumeButtons.endless.addEventListener('click', () => resumeRun('endless'));
-debugToggle.addEventListener('change', refreshResumeButtons);
 /** Displays the history of a source set independently of the active run selection. */
 function showSelectedStats(): void {
   const set = questionSets.find(({ id }) => id === statsSetPicker.value);

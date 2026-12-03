@@ -86,13 +86,15 @@ body:has(#title-screen:not([hidden])) {
 }
 
 .title-options, #review-screen > .mode-buttons, #leave-review { margin-top: 1rem; }
-.debug-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: var(--min-tap);
-  cursor: pointer;
-  color: var(--muted);
+.debug-mode-indicator {
+  display: inline-block;
+  margin: 1rem 0 0;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--gold);
+  background: #503b29;
+  color: var(--gold);
+  font: 0.84rem/1.2 var(--label);
+  text-transform: uppercase;
 }
 
 #summary-stats {
