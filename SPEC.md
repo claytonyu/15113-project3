@@ -24,7 +24,7 @@ This spec is split by purpose. Read this file first, then only the files and sec
 
 | File | Purpose | Sections |
 |---|---|---|
-| `SPEC.md` (this file) | Overview, platform, build order, testing, future ideas | Overview, Definitions, Platform, Checklist, Testing, Later Additions, Other Ideas |
+| `SPEC.md` (this file) | Overview, platform, build order, debug controls, testing, future ideas | Overview, Definitions, Platform, Checklist, Debug Mode, Testing, Later Additions, Other Ideas |
 | `specs/PARAMETERS.md` | Every numeric value and choice, plus enemy, weapon and armor definitions | Run structure, Questions and grading, Player, Combat, Enemy and equipment definitions, Review run and statistics |
 | `specs/GAMEPLAY.md` | How a run works: modes, dungeon, combat, powerups, object properties, UI | Core Game Loop, Level Layout, Combat and Powerups, Game Object Model, UI and Game Feel |
 | `specs/LEARNING.md` | How questions work: format, answering, grading, scheduling, statistics | Question Storage Format, Flashcards and Answering, Spaced Repetition, Custom Flashcard Sets, Statistics |
@@ -63,6 +63,11 @@ Each step lists what to read. Everything else can be skipped. Files are in `spec
 
 Each step gets its own tests (see Testing). After step 8, items from Later Additions become new numbered steps.
 
+## Debug Mode
+- Enable Debug mode on the title screen before starting a study sprint or an endless run. The HUD shows arrows that move one floor up or down. Display the reason beside the arrows when an arrow is disabled. Floor 1 has no floor above it. A study sprint has no floor below its final boss floor. Endless mode can continue below its boss floors.
+- Going deeper generates the destination immediately if this is its first visit. Skipping needs no exit answer and gives no clear, heal, or XP. Difficulty currently depends on the destination floor number. If difficulty later depends on enemies defeated, account for the skipped enemies when calculating difficulty for a newly generated floor. Keep those enemies on the old floor for revisits.
+- Keep visited floors in memory for the current debug run. Restore the layout, player position, doors, remaining enemies and their health, and any pending interaction on return. Open a new prompt for a restored interaction and discard unconfirmed answer input. Player HP, XP, and confirmed answers follow the player across floors.
+- For any question, provide `Simulate correct` and `Simulate wrong` controls. Simulated answers follow the usual rules for the interaction, including weapon and armor rolls and the streak shield in combat. They do not record learning encounters. Debug runs are separate from saved study progress.
 
 ## Testing
 - For every checklist item, create tests in the `tests` folder and make sure they pass.

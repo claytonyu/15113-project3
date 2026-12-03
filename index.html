@@ -15,6 +15,7 @@
         <button type="button" id="start-sprint">Start study sprint</button>
         <button type="button" id="start-endless">Start endless run</button>
       </div>
+      <label class="debug-toggle"><input type="checkbox" id="debug-mode" autocomplete="off"> Debug mode</label>
     </section>
 
     <section id="dungeon-screen" class="screen" hidden>
@@ -24,6 +25,15 @@
         <span id="hud-xp"></span>
         <span id="hud-floor"></span>
         <span id="hud-streak"></span>
+        <div id="debug-floor-controls" class="debug-controls" role="group" aria-label="Debug floor navigation" hidden>
+          <button type="button" id="floor-up" aria-label="Go up one floor" aria-describedby="debug-floor-limit">↑</button>
+          <button type="button" id="floor-down" aria-label="Go down one floor" aria-describedby="debug-floor-limit">↓</button>
+          <span id="debug-floor-limit" role="status" hidden></span>
+        </div>
+        <div id="debug-answer-controls" class="debug-controls" role="group" aria-label="Debug answers" hidden>
+          <button type="button" id="simulate-correct">Simulate correct</button>
+          <button type="button" id="simulate-wrong">Simulate wrong</button>
+        </div>
         <button type="button" id="end-run">End run</button>
       </header>
       <p id="message" role="status" aria-live="polite"></p>

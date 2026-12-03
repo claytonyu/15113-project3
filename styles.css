@@ -31,7 +31,8 @@ body {
 }
 
 .menu button,
-#end-run {
+#end-run,
+.debug-controls button {
   min-height: var(--min-tap);
   padding: 0 1.5rem;
   font-size: max(1.1rem, 16px);
@@ -45,8 +46,18 @@ body {
 .menu button:hover,
 .menu button:focus-visible,
 #end-run:hover,
-#end-run:focus-visible {
+#end-run:focus-visible,
+.debug-controls button:not(:disabled):hover,
+.debug-controls button:focus-visible {
   background: #3d3649;
+}
+
+.debug-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--min-tap);
+  cursor: pointer;
 }
 
 #summary-stats {
@@ -79,6 +90,29 @@ body {
 #end-run {
   margin-left: auto;
   padding: 0 0.75rem;
+}
+
+.debug-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.debug-controls button {
+  min-width: var(--min-tap);
+  padding: 0 0.75rem;
+  font-size: 1rem;
+}
+
+.debug-controls button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+#debug-floor-limit {
+  font-size: 0.875rem;
+  font-weight: normal;
 }
 
 #message {

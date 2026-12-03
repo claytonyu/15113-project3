@@ -6,7 +6,7 @@
 import { MIN_TAP_TARGET_PX, XP_PER_LEVEL } from './config.ts';
 import { SAMPLE_SET } from './data/sampleSet.ts';
 import { keyToDirection, tapToDirection } from './gameplay/input.ts';
-import { Run, type RunMode } from './gameplay/run.ts';
+import { Run, type AnswerOutcome, type FloorOffset, type RunMode } from './gameplay/run.ts';
 import type { Direction } from './model/floor.ts';
 import { describeOutcome, exitLockedText, formatHp } from './ui/feedback.ts';
 import { MapView } from './ui/mapView.ts';
@@ -27,6 +27,12 @@ const summaryScreen = getElement('summary-screen');
 const sprintButton = getElement<HTMLButtonElement>('start-sprint');
 const endlessButton = getElement<HTMLButtonElement>('start-endless');
 const endButton = getElement<HTMLButtonElement>('end-run');
+const debugToggle = getElement<HTMLInputElement>('debug-mode');
+const debugFloorControls = getElement('debug-floor-controls');
+const floorUp = getElement<HTMLButtonElement>('floor-up');
+const floorDown = getElement<HTMLButtonElement>('floor-down');
+const floorLimit = getElement('debug-floor-limit');
+const debugAnswerControls = getElement('debug-answer-controls');
 const backButton = getElement<HTMLButtonElement>('back-to-title');
 const message = getElement('message');
 const overlay = getElement('question-overlay');
@@ -41,7 +47,6 @@ const view = new MapView(getElement('map'), (tile) => {
     step(active, direction);
   }
 });
-
 /** The run, if the player may move now: it is still going and no question is open. */
 function movableRun(): Run | null {
   return run && run.status === 'playing' && !run.pending ? run : null;
@@ -56,7 +61,7 @@ function showScreen(screen: HTMLElement): void {
 
 /** Starts a fresh study sprint or endless run from the title screen. */
 function startRun(mode: RunMode): void {
-  run = new Run({ mode });
+  run = new Run({ mode, debug: debugToggle.checked });
   overlay.hidden = true;
   message.textContent = 'Defeat the red enemies, then take the green exit.';
   showScreen(dungeonScreen);
@@ -88,18 +93,44 @@ function step(active: Run, direction: Direction): void {
 function ask(active: Run): void {
   overlay.hidden = false;
   cancelQuestionView = askQuestion(overlay, active.session, (final) => {
-    cancelQuestionView = null;
-    const outcome = active.answer(final.correct);
-    message.textContent = describeOutcome(outcome, active.player);
-    refresh(active);
-    if (active.status !== 'playing') {
-      showSummary(active);
-    } else if (active.pending) {
-      ask(active);
-    } else {
-      overlay.hidden = true;
-    }
+    showAnswerOutcome(active, active.answer(final.correct));
   });
+}
+
+/** Removes the old prompt before showing a new one or leaving the floor. */
+function closeQuestion(): void {
+  cancelQuestionView?.();
+  cancelQuestionView = null;
+  overlay.replaceChildren();
+  overlay.hidden = true;
+}
+
+/** Shows the result of a confirmed or simulated answer. */
+function showAnswerOutcome(active: Run, outcome: AnswerOutcome): void {
+  message.textContent = describeOutcome(outcome, active.player);
+  refresh(active);
+  if (active.status !== 'playing') {
+    showSummary(active);
+    return;
+  }
+  closeQuestion();
+  if (active.pending) ask(active);
+}
+
+/** Enters the adjacent floor and reopens any interaction waiting there. */
+function debugMoveFloor(direction: FloorOffset): void {
+  if (!run?.debugMoveFloor(direction)) return;
+  closeQuestion();
+  message.textContent = `Entered floor ${run.floorNumber}.`;
+  refresh(run);
+  if (run.pending) ask(run);
+}
+
+/** Applies one simulated answer to the current question. */
+function simulateAnswer(correct: boolean): void {
+  if (!run) return;
+  const outcome = run.debugAnswer(correct);
+  if (outcome) showAnswerOutcome(run, outcome);
 }
 
 /** Redraws the HUD and the map. */
@@ -112,15 +143,27 @@ function refresh(active: Run): void {
   const total = active.totalFloors === null ? '' : ` / ${active.totalFloors}`;
   getElement('hud-floor').textContent = `Floor ${active.floorNumber}${total}${boss}`;
   getElement('hud-streak').textContent = `Streak ${player.streak}${player.shieldActive ? ' (shield)' : ''}`;
+  refreshDebugControls(active);
   view.render(active.floor);
+}
+
+/** Shows floor limits and exposes simulated answers while a question is pending. */
+function refreshDebugControls(active: Run): void {
+  debugFloorControls.hidden = !active.debug;
+  debugAnswerControls.hidden = !active.debug || !active.pending;
+  if (!active.debug) return;
+  const upBlock = active.debugFloorBlock(-1);
+  const downBlock = active.debugFloorBlock(1);
+  floorUp.disabled = upBlock !== null;
+  floorDown.disabled = downBlock !== null;
+  const reason = [upBlock, downBlock].filter(Boolean).join(' ');
+  if (floorLimit.textContent !== reason) floorLimit.textContent = reason;
+  floorLimit.hidden = reason === '';
 }
 
 /** Closes the question overlay and reports the run's result and statistics. */
 function showSummary(finished: Run): void {
-  cancelQuestionView?.();
-  cancelQuestionView = null;
-  overlay.replaceChildren();
-  overlay.hidden = true;
+  closeQuestion();
   const summary = finished.summary;
   getElement('summary-title').textContent = summary.won ? 'Victory!' : summary.status === 'lost' ? 'Game over' : 'Run ended';
   getElement('summary-message').textContent = message.textContent;
@@ -163,6 +206,10 @@ document.addEventListener('keydown', (event) => {
 
 sprintButton.addEventListener('click', () => startRun('sprint'));
 endlessButton.addEventListener('click', () => startRun('endless'));
+floorUp.addEventListener('click', () => debugMoveFloor(-1));
+floorDown.addEventListener('click', () => debugMoveFloor(1));
+getElement('simulate-correct').addEventListener('click', () => simulateAnswer(true));
+getElement('simulate-wrong').addEventListener('click', () => simulateAnswer(false));
 endButton.addEventListener('click', () => {
   if (run?.status !== 'playing') return;
   run.end();

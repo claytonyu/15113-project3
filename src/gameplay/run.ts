@@ -25,6 +25,7 @@ import type { Rng } from '../shared/random.ts';
 
 export type RunMode = 'sprint' | 'endless';
 export type RunStatus = 'playing' | 'won' | 'lost' | 'ended';
+export type FloorOffset = -1 | 1;
 
 /** The bump waiting for an answer. */
 export type Interaction =
@@ -55,6 +56,7 @@ export interface RunSummary {
 /** Injectable for tests. The real game passes nothing and stays unseeded. */
 export interface RunOptions {
   mode?: RunMode;
+  debug?: boolean;
   rng?: Rng;
   /** Milliseconds clock for the quiz session's response times. */
   now?: () => number;
@@ -62,9 +64,17 @@ export interface RunOptions {
   floors?: readonly FloorDefinition[];
 }
 
+/** The live floor plus the interaction to resume if the player returns. */
+interface DebugFloorVisit {
+  floor: Floor;
+  pending: Interaction | null;
+  cleared: boolean;
+}
+
 /** Tracks the active floor and carries player and quiz state across transitions. */
 export class Run {
   readonly mode: RunMode;
+  readonly debug: boolean;
   /** Endless mode has no last floor. */
   readonly totalFloors: number | null;
   /** One player for the whole run, so HP, XP and the streak carry over between floors. */
@@ -77,11 +87,15 @@ export class Run {
   floorsCleared = 0;
   questionsAnswered = 0;
   correctCount = 0;
+  private currentFloorNumber = 1;
   private readonly rng: Rng;
   private readonly floorOverrides?: readonly FloorDefinition[];
+  private readonly debugFloors: Map<number, DebugFloorVisit> | null;
 
   constructor(options: RunOptions = {}) {
     this.mode = options.mode ?? 'sprint';
+    this.debug = options.debug ?? false;
+    this.debugFloors = this.debug ? new Map() : null;
     if (options.floors && (this.mode === 'endless' || options.floors.length === 0)) {
       throw new Error('An explicit floor sequence must be a non-empty sprint.');
     }
@@ -94,7 +108,31 @@ export class Run {
 
   /** Starts at 1 and feeds depth damage. Stays on the last floor once the run is won. */
   get floorNumber(): number {
-    return this.status === 'won' ? this.floorsCleared : this.floorsCleared + 1;
+    return this.currentFloorNumber;
+  }
+
+  /** Gives the HUD a reason whenever a debug arrow is unavailable. */
+  debugFloorBlock(direction: FloorOffset): string | null {
+    if (!this.debug) return 'Debug mode is disabled.';
+    if (this.status !== 'playing') return 'The run has ended.';
+    if (direction === -1 && this.floorNumber === 1) return 'Already on the first floor.';
+    if (direction === 1 && this.floorNumber === this.totalFloors) return 'The boss floor is the last floor of the sprint.';
+    return null;
+  }
+
+  /** Switches floors without awarding a clear or changing either floor's contents. */
+  debugMoveFloor(direction: FloorOffset): boolean {
+    if (this.debugFloorBlock(direction) !== null) return false;
+    this.session.cancel();
+    this.enterFloor(this.floorNumber + direction);
+    return true;
+  }
+
+  /** Applies a simulated grade without recording a learning encounter. */
+  debugAnswer(correct: boolean): AnswerOutcome | null {
+    if (!this.debug || this.status !== 'playing' || !this.pending) return null;
+    this.session.cancel();
+    return this.answer(correct);
   }
 
   /** Ends play at any point. Only already confirmed answers count. */
@@ -180,23 +218,41 @@ export class Run {
 
   /** Heals, then wins the run on the last floor or loads the next one. Returns the HP healed. */
   private clearFloor(): number {
-    const healed = this.player.heal(FLOOR_CLEAR_HEAL);
-    this.floorsCleared += 1;
-    if (this.floorsCleared === this.totalFloors) {
+    const visit = this.debugFloors?.get(this.floorNumber);
+    let healed = 0;
+    if (!visit?.cleared) {
+      healed = this.player.heal(FLOOR_CLEAR_HEAL);
+      this.floorsCleared += 1;
+      if (visit) visit.cleared = true;
+    }
+    if (this.floorNumber === this.totalFloors) {
       this.status = 'won';
     } else {
-      this.floor = this.loadFloor(this.floorNumber);
+      this.enterFloor(this.floorNumber + 1);
     }
     return healed;
   }
 
+  /** Leaves the current floor and reuses the destination if it was visited in debug mode. */
+  private enterFloor(floorNumber: number): void {
+    const previous = this.debugFloors?.get(this.floorNumber);
+    if (previous) previous.pending = this.pending;
+    this.floor = this.loadFloor(floorNumber);
+    this.pending = this.debugFloors?.get(floorNumber)?.pending ?? null;
+    this.currentFloorNumber = floorNumber;
+  }
+
   /** Generates only the floor the player is about to enter. */
   private loadFloor(floorNumber: number): Floor {
+    const visited = this.debugFloors?.get(floorNumber);
+    if (visited) return visited.floor;
     const isBossFloor = this.mode === 'endless'
       ? floorNumber % BOSS_FLOOR_INTERVAL === 0
       : floorNumber === this.totalFloors;
     const definition = this.floorOverrides?.[floorNumber - 1]
       ?? generateFloor(floorNumber, isBossFloor, this.rng);
-    return parseFloor(definition, ENEMY_LEGEND, { includeReviewEnemies: false });
+    const floor = parseFloor(definition, ENEMY_LEGEND, { includeReviewEnemies: false });
+    this.debugFloors?.set(floorNumber, { floor, pending: null, cleared: false });
+    return floor;
   }
 }
