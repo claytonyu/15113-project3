@@ -13,13 +13,13 @@ Visit [https://claytonyu.github.io/quizblade/](https://claytonyu.github.io/quizb
 
 Choose *Study Sprint* to play seven-floor run (~15 minutes), or play an *Endless Run*!
 
-To beat a level, you'll need to defeat a certain number of enemies on the main path. Run into them my moving with WASD, the arrow keys, or tapping.
+To beat a level, you'll need to defeat a certain number of enemies on the main path. Run into them by moving with WASD, the arrow keys, or tapping.
 Correct answers attack the enemies, but incorrect answers damage you. There's some randomness in this game to keep you on edge!
 Level up and gain health as you win, and attack optional enemies and unlock chests to get powerups.
 
 
 ## Weighted Scheduling Model for Questions
-Each question is first presented to you a multiple-choice question, pulled randomly from the question set you select. Drawing from similar learning platforms, the questions you get incorrect, are more likely to show up and get reinforced.
+Each question is first presented to you as a multiple-choice question, pulled randomly from the question set you select. Drawing from similar learning platforms, the questions you get incorrect are more likely to show up and get reinforced.
 <p align="center">
     <img src="readme_screenshots/screenshot_question.png" width="30%">
 </p>
@@ -35,7 +35,7 @@ On the front page, press "Manage Question Sets" to manage the question sets your
     <img src="readme_screenshots/screenshot_setmanager.png" width="50%">
 </p>
 
-This constitutes the "database" criteria of the project - these question sets are stored and retrieved from the browser's localStorage. Users can also import their own as a `.tsv` file.
+This is the "database" part of the project - these question sets are stored and retrieved from the browser's localStorage. Users can also import their own as a `.tsv` file.
 
 ### TSV Format For Questions
 Each line is a question with three mandatory components, separated by tabs.
@@ -66,14 +66,18 @@ npm run dev
 ```
 Open the URL that is printed. This is likely [http://localhost:5173](http://localhost:5173).
 
+The app has no backend or API keys. All data stays in the browser's localStorage.
+
 ## AI Usage
 The majority of this project's code was created and edited with assistance with generative AI. Throughout this process, I used a variety of methods, including Codex in the terminal, Claude in the Kiro IDE, and Claude in the browser. See the [`prompt_log.md`](prompt_log.md) for more information, and the [`prompts`](prompts) folder for more verbatim prompts.
 
-## Future Ideas
-Given more time, I would like to expand on the project. See [`REFLECTION.md`](REFLECTION.md) for more information on this.
+
+## Criteria
+Given more time, I would have liked to expand on the project to include a backend and more student performance visualization (see [`REFLECTION.md`](REFLECTION.md) for more information). I also understand that a browser's localStorage might be a rudimentary database.
+However, I believe I make up for this in the complexity of other parts: the procedural level generator, and the question selector (using student performance to inform weights of questions).
 
 ## Asset credits
-(AI-generated documentation)
+Some of this citation was AI-generated.
 
 Music: "Chase" Kevin MacLeod (incompetech.com)
 Licensed under Creative Commons: By Attribution 4.0 License

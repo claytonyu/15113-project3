@@ -23,7 +23,7 @@ I picked up the above strategies mainly through hearing about it from other peop
 
 Claude, during this, was trying to launch headless Chrome and was failing, burning many tokens and even closing my own Chrome instance. Even worse, it tried to turn off a Chrome security feature without asking in order to try to get connected to a locally hosted server. In response, I added rule to Kiro's memory to only do this kind of work with my approval, and make sure that it used a separate test browser.
 
-Another time it did something I disagreed with was the level generation. Although I said to make "1-2 main paths" for the user to traverse, this redunant path at the top of the image below wasn't was I was going for. This was one item during the iteration steps that I fixed.
+Another time it did something I disagreed with was the level generation. Although I said to make "1-2 main paths" for the user to traverse, this redundant path at the top of the image below wasn't what I was going for. This was one item during the iteration steps that I fixed.
 
 ![Screenshot of old level design, with a redundant path](readme_screenshots/screenshot_olddesign.png)
 
