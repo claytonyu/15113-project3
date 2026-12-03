@@ -4,7 +4,7 @@
  * Questions use the reusable question view alongside the playfield.
  */
 import { DOUBLE_DOWN_KEY, MIN_TAP_TARGET_PX, POWERUP_DEFINITIONS, SPRINT_FLOORS, XP_PER_LEVEL } from './config.ts';
-import { SAMPLE_SET } from './data/sampleSet.ts';
+import { SAMPLE_SET, loadBundledQuestionSets } from './data/sampleSet.ts';
 import { keyToDirection, tapToDirection } from './gameplay/input.ts';
 import { countMainEnemiesLeft } from './gameplay/movement.ts';
 import type { Player } from './gameplay/player.ts';
@@ -98,8 +98,8 @@ const view = new MapView(getElement('map'), (tile) => {
   }
 });
 view.watchCover(overlay);
-const doubleDownButton = makePowerupButton(toggleDoubleDown);
-const potionButton = makePowerupButton(usePotion);
+const doubleDownButton = makePowerupButton('double-down', toggleDoubleDown);
+const potionButton = makePowerupButton('healing-potion', usePotion);
 
 /** Keeps the title and dungeon sound controls in sync. */
 function updateSoundButtons(): void {
@@ -109,11 +109,18 @@ function updateSoundButtons(): void {
   }
 }
 
-/** Adds a powerup button to the overlay on the map's left edge. */
-function makePowerupButton(onClick: () => void): HTMLButtonElement {
+/** Adds an icon-only powerup control to the map overlay. */
+function makePowerupButton(icon: string, onClick: () => void): HTMLButtonElement {
   const button = document.createElement('button');
   button.type = 'button';
+  button.className = `powerup-button powerup-button--${icon}`;
   button.hidden = true;
+  const image = document.createElement('span');
+  image.className = 'powerup-icon';
+  image.setAttribute('aria-hidden', 'true');
+  const count = document.createElement('span');
+  count.className = 'powerup-count';
+  button.append(image, count);
   button.addEventListener('click', onClick);
   view.powerupSlot.append(button);
   return button;
@@ -440,6 +447,7 @@ async function animateFight(active: Run, outcome: Extract<AnswerOutcome, { kind:
       if (combat.correct) {
         remaining -= impact.damage;
         showEnemyHealth(remaining, target.enemy.hits);
+        view.updateEnemyHealth(target.position, remaining, target.enemy.hits);
       } else {
         refreshHealth(active.player);
       }
@@ -530,10 +538,13 @@ function refreshPowerups(active: Run): void {
   const potionCount = player.countPowerups(potion.id);
   doubleDownButton.hidden = doubleDownCount === 0;
   potionButton.hidden = potionCount === 0;
-  doubleDownButton.textContent = `${doubleDown.name} ×${doubleDownCount}${player.doubleDownArmed ? ' • Armed' : ''}`;
+  doubleDownButton.setAttribute('aria-label', `${doubleDown.name}: ${doubleDownCount}${player.doubleDownArmed ? ', armed' : ''}. Toggle with ${DOUBLE_DOWN_KEY.toUpperCase()}.`);
   doubleDownButton.setAttribute('aria-pressed', String(player.doubleDownArmed));
   doubleDownButton.title = `Toggle double-down (${DOUBLE_DOWN_KEY.toUpperCase()})`;
-  potionButton.textContent = `${potion.name} ×${potionCount}`;
+  doubleDownButton.querySelector('.powerup-count')!.textContent = String(doubleDownCount);
+  potionButton.setAttribute('aria-label', `${potion.name}: ${potionCount}.`);
+  potionButton.title = `${potion.name} (${potionCount})`;
+  potionButton.querySelector('.powerup-count')!.textContent = String(potionCount);
   doubleDownButton.disabled = potionButton.disabled = presentingOutcome || session.current !== null;
 }
 
@@ -704,5 +715,16 @@ window.addEventListener('pageshow', (event) => {
   refreshQuestionSets();
   refreshResumeButtons();
 });
-refreshQuestionSets();
-showTitle();
+/** Loads the bundled examples before the title permits a new run. */
+async function initializeQuestionLibrary(): Promise<void> {
+  sprintButton.disabled = endlessButton.disabled = statsButton.disabled = true;
+  try {
+    await storage.initializeQuestionLibrary(loadBundledQuestionSets);
+  } catch {
+    reportSaveFailure('Bundled question examples could not be loaded. Reload to try again.');
+  }
+  refreshQuestionSets();
+  showTitle();
+}
+
+void initializeQuestionLibrary();

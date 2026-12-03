@@ -24,6 +24,11 @@ function memoryStorage(): KeyValueStorage {
 const FLOOR = { id: 'library-test', map: ['#####', '#@M>#', '#####'] };
 const LEGACY_CUSTOM_SETS_KEY = 'dungeon-flashcards:custom-sets:v1';
 
+/** Creates a bundled set returned by the asynchronous first-run loader. */
+function bundledSet(id: string): QuestionSet {
+  return studySet(id, `Question for ${id}?`, `Answer for ${id}`);
+}
+
 /** Makes a set with the same local card ID used by other test sets. */
 function studySet(id: string, prompt: string, answer: string): QuestionSet {
   return { id, name: id, questions: [{ id: 'card', prompt, answers: [answer], type: 'recall' }] };
@@ -52,6 +57,15 @@ test('the library includes the starter and previously imported sets and remember
 
   assert.equal(storage.saveQuestionLibrary({ sets, selectedIds: [] }), true);
   assert.deepEqual(new GameStorage(disk).loadQuestionLibrary(), { sets, selectedIds: [] });
+});
+
+test('a first-run library loads and selects every bundled deck, even without storage', async () => {
+  const bundled = ['chess', 'capitals', 'geometry'].map(bundledSet);
+  const storage = new GameStorage(null);
+  const library = await storage.initializeQuestionLibrary(async () => bundled);
+  assert.deepEqual(library.sets, bundled);
+  assert.deepEqual(library.selectedIds, bundled.map(({ id }) => id));
+  assert.deepEqual(storage.loadQuestionLibrary(), library);
 });
 
 test('the first library edit preserves the original cards in legacy checkpoints', () => {

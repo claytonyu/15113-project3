@@ -1,4 +1,5 @@
 /** Manages device-local question sets, the next run's selection, and TSV imports. */
+import { loadBundledQuestionSets } from '../data/sampleSet.ts';
 import { parseQuestionSetTsv } from '../learning/importTsv.ts';
 import type { Question, QuestionSet } from '../model/question.ts';
 import { openBrowserStorage, type QuestionLibrary } from '../persistence/storage.ts';
@@ -30,6 +31,7 @@ const importButton = importForm.querySelector<HTMLButtonElement>('button')!;
 
 let editingSetId: string | null = null;
 let editingQuestionId: string | null = null;
+let libraryReady = false;
 
 /** Generates IDs independently of a card's position and works on local HTTP servers. */
 function newId(): string {
@@ -46,6 +48,10 @@ function requireSet(library: QuestionLibrary, id: string | null): QuestionSet {
 
 /** Saves one change using the latest library, serializing writes across tabs where supported. */
 async function changeLibrary(change: (library: QuestionLibrary) => void, message: string): Promise<boolean> {
+  if (!libraryReady) {
+    status.textContent = 'Question examples are still loading.';
+    return false;
+  }
   const save = () => {
     const library = storage.loadQuestionLibrary();
     change(library);
@@ -294,4 +300,18 @@ window.addEventListener('pageshow', (event) => {
     renderEditor();
   }
 });
-renderLibrary();
+
+/** Loads bundled examples before exposing library management controls. */
+async function initializeLibrary(): Promise<void> {
+  status.textContent = 'Loading question examples…';
+  try {
+    await storage.initializeQuestionLibrary(loadBundledQuestionSets);
+    libraryReady = true;
+    status.textContent = '';
+  } catch {
+    status.textContent = 'Bundled question examples could not be loaded. Reload to try again.';
+  }
+  renderLibrary();
+}
+
+void initializeLibrary();

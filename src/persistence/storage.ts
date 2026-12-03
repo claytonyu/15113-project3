@@ -1,7 +1,7 @@
 /** Versioned browser persistence. The supplied storage may be unavailable. */
 import { ANSWER_LOG_MAX } from '../config.ts';
 import { ENEMY_LEGEND } from '../data/floors.ts';
-import { SAMPLE_SET } from '../data/sampleSet.ts';
+import { BUNDLED_QUESTION_SET_IDS, SAMPLE_SET } from '../data/sampleSet.ts';
 import type { RunMode } from '../gameplay/run.ts';
 import type { RunCheckpoint } from '../gameplay/runCheckpoint.ts';
 import { ANSWER_FORMAT_ORDER, type AnswerFormat, type FormatProgress } from '../learning/formatProgress.ts';
@@ -23,17 +23,20 @@ export interface QuestionLibrary {
   selectedIds: string[];
 }
 
+export type BundledQuestionSetLoader = () => Promise<QuestionSet[]>;
+
 export class GameStorage {
   private readonly storage: KeyValueStorage | null;
+  private inMemoryLibrary: QuestionLibrary | null = null;
 
   /** Accepts localStorage or a test substitute. */
   constructor(storage: KeyValueStorage | null) {
     this.storage = storage;
   }
 
-  /** Loads the browser's imported decks, skipping unreadable entries. */
+  /** Loads browser-created or user-imported decks, excluding bundled examples. */
   loadCustomSets(): QuestionSet[] {
-    return this.loadQuestionLibrary().sets.filter(({ id }) => id !== SAMPLE_SET.id);
+    return this.loadQuestionLibrary().sets.filter(({ id }) => !BUNDLED_QUESTION_SET_IDS.has(id));
   }
 
   /** Adds a fresh deck without replacing an existing deck or its progress. */
@@ -44,18 +47,40 @@ export class GameStorage {
     return this.saveQuestionLibrary(library);
   }
 
-  /** Loads the library or upgrades the view of the bundled and previously imported sets. */
+  /** Loads saved sets, preserving an initialized in-memory library when storage is unavailable. */
   loadQuestionLibrary(): QuestionLibrary {
+    if (this.inMemoryLibrary) return this.inMemoryLibrary;
     const data = this.read(LIBRARY_KEY);
     if (isQuestionLibrary(data)) return data;
     const legacy = this.read(LEGACY_CUSTOM_SETS_KEY);
-    const sets = [structuredClone(SAMPLE_SET)];
+    const library = bundledQuestionLibrary();
+    if (Array.isArray(legacy)) {
+      for (const set of legacy.filter(isQuestionSet)) {
+        if (!library.sets.some(({ id }) => id === set.id)) library.sets.push(set);
+      }
+    }
+    return library;
+  }
+
+  /** Loads all bundled TSV decks once when the browser has no valid saved library. */
+  async initializeQuestionLibrary(loadBundledSets: BundledQuestionSetLoader): Promise<QuestionLibrary> {
+    if (this.inMemoryLibrary) return this.inMemoryLibrary;
+    const saved = this.read(LIBRARY_KEY);
+    if (isQuestionLibrary(saved)) return saved;
+    const sets = await loadBundledSets();
+    const legacy = this.read(LEGACY_CUSTOM_SETS_KEY);
     if (Array.isArray(legacy)) {
       for (const set of legacy.filter(isQuestionSet)) {
         if (!sets.some(({ id }) => id === set.id)) sets.push(set);
       }
     }
-    return { sets, selectedIds: [SAMPLE_SET.id] };
+    const selectedIds = sets.filter((set) => set.questions.length > 0).map(({ id }) => id);
+    const library = { sets, selectedIds };
+    this.inMemoryLibrary = library;
+    try {
+      this.storage?.setItem(LIBRARY_KEY, JSON.stringify(library));
+    } catch { /* Keep the loaded library in memory for this visit. */ }
+    return library;
   }
 
   /** Pins old checkpoints to the original cards before making library edits visible. */
@@ -72,6 +97,7 @@ export class GameStorage {
         }
       }
       this.storage.setItem(LIBRARY_KEY, JSON.stringify(library));
+      this.inMemoryLibrary = library;
       return true;
     } catch {
       return false;
@@ -131,6 +157,11 @@ export class GameStorage {
       return undefined;
     }
   }
+}
+
+/** Provides a fresh, selected bundled library when storage has no saved library. */
+function bundledQuestionLibrary(): QuestionLibrary {
+  return { sets: [structuredClone(SAMPLE_SET)], selectedIds: [SAMPLE_SET.id] };
 }
 
 /** Opens browser storage, which may be disabled in this browser. */
