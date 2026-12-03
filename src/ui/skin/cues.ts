@@ -1,8 +1,9 @@
 /** Short sounds and motion for confirmed outcomes. */
 import type { AnswerOutcome, Interaction } from '../../gameplay/run.ts';
-import { sound, type SoundKey } from './assets.ts';
+import { music, sound, type SoundKey } from './assets.ts';
 
 const SOUND_VOLUME = 0.26;
+const MUSIC_VOLUME = 0.18;
 const CUE_DURATION_MS = 170;
 const healMotion = [{ filter: 'brightness(1)' }, { filter: 'brightness(1.25)' }, { filter: 'brightness(1)' }];
 
@@ -27,6 +28,8 @@ export class GameCues {
   private readonly setting: string;
   private clip = new Audio();
   private footstep = new Audio();
+  private dungeonMusic = new Audio(music.dungeon);
+  private dungeonActive = false;
   private nextStep: SoundKey = 'stepA';
   private animation?: Animation;
   private reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -35,6 +38,27 @@ export class GameCues {
   constructor(setting = 'dungeon-flashcards.sound') {
     this.setting = setting;
     this.enabled = readSoundSetting(setting);
+    this.dungeonMusic.loop = true;
+    this.dungeonMusic.preload = 'auto';
+    this.dungeonMusic.volume = MUSIC_VOLUME;
+  }
+
+  /** Starts the looping music when the player enters a dungeon run. */
+  startDungeonMusic(): void {
+    this.dungeonActive = true;
+    if (this.enabled) this.playDungeonMusic();
+  }
+
+  /** Stops and rewinds the music when the player leaves a dungeon run. */
+  stopDungeonMusic(): void {
+    this.dungeonActive = false;
+    this.dungeonMusic.pause();
+    this.dungeonMusic.currentTime = 0;
+  }
+
+  /** Starts music without surfacing a rejected browser playback promise. */
+  private playDungeonMusic(): void {
+    void this.dungeonMusic.play().catch(() => { /* The browser may require another player action. */ });
   }
 
   /** Stores the preference when the browser provides local storage. */
@@ -43,6 +67,9 @@ export class GameCues {
     if (!this.enabled) {
       this.clip.pause();
       this.footstep.pause();
+      this.dungeonMusic.pause();
+    } else if (this.dungeonActive) {
+      this.playDungeonMusic();
     }
     try {
       localStorage.setItem(this.setting, String(this.enabled));

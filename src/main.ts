@@ -140,9 +140,14 @@ function finishHint(active: Run): void {
   } catch { /* The hint stays hidden for this visit. */ }
 }
 
-/** Switches between the game's screens. */
+/** Switches between the game's screens and keeps dungeon music scoped to the map. */
 function showScreen(screen: HTMLElement): void {
-  if (screen !== dungeonScreen) announcements.clear();
+  if (screen !== dungeonScreen) {
+    announcements.clear();
+    cues.stopDungeonMusic();
+  } else {
+    cues.startDungeonMusic();
+  }
   for (const each of [titleScreen, dungeonScreen, summaryScreen, reviewScreen, statsScreen]) {
     each.hidden = each !== screen;
   }

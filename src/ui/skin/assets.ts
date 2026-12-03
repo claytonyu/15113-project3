@@ -31,6 +31,10 @@ export const enemyArt = {
   wisp: new URL('./media/tile_0121.png', import.meta.url).href,
 };
 
+export const music = {
+  dungeon: new URL('./media/macleod-chase.mp3', import.meta.url).href,
+};
+
 export const sound = {
   hit: new URL('./media/knifeSlice2.mp3', import.meta.url).href,
   doubleHit: new URL('./media/metalPot2.mp3', import.meta.url).href,
