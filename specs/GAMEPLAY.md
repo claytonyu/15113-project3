@@ -10,7 +10,7 @@ Contents:
 - UI and Game Feel
 
 ## Core Game Loop
-- The player encounters a series of small floors. `FLOOR_QUESTIONS_MIN` to `FLOOR_QUESTIONS_MAX` is a loose average target for questions to clear an early floor, not a strict bound. Question counts may grow with floor difficulty, subject to a reasonable cap to be chosen during implementation. Boss floors can exceed the early-floor target.
+- The player encounters a series of small floors. The generator samples an early normal-floor budget from `FLOOR_QUESTIONS_MIN` to `FLOOR_QUESTIONS_MAX`, counting main enemy hits and the exit question. The budget grows every `FLOOR_QUESTION_GROWTH_INTERVAL` floors up to `FLOOR_QUESTION_BUDGET_CAP`. Actual question counts vary with weapon rolls, retries, and optional encounters. Boss floors have their own budget: the boss is the only required enemy, and the exit still requires a question.
 - Two main modes: study sprint and endless.
   - Study sprint: Something like 5-10 floors per "run" (`SPRINT_FLOORS`). Total of 15 minutes per run (`RUN_TARGET_MINUTES`)
     - This is a limited-floor challenge. The dungeon is random: not preset, not seeded, not shared between players.
@@ -25,7 +25,6 @@ Contents:
   - There is no penalty for not completing it. The player can leave at any time.
   - Missed questions that are answered wrong during the review come back until the threshold is met.
 - Game-related run state is saved at every floor transition; progress within the current floor is not restored. Learning statistics are saved whenever they change. Persistent user upgrades are deferred (see Later Additions in `SPEC.md`).
-- Proposed (until procedural floors): a study sprint plays the hand-made normal floors in order, repeating as needed, then a random boss floor last.
 - Proposed: correct answers at doors and exits also give XP and add to the streak; wrong ones reset the streak.
 - Proposed: the run summary shows whether the run was won, lost, or ended voluntarily, floors cleared, questions answered, correct answers, accuracy, and level reached.
 
@@ -44,6 +43,7 @@ Contents:
   - Heals never raise HP above max HP. HP can be a half value (for example 7.5).
 - Level layout should not be completely linear. Prefer distinct rooms connected by corridors, while allowing a mixture of layouts. Each floor has one or two main routes and includes optional rooms and side branches. Existing fixed room-design choices may be replaced with probabilistic generation.
   - `OPTIONAL_ROOMS_MIN` to `OPTIONAL_ROOMS_MAX` are proposed starting values for the number of optional rooms.
+  - A bypass between the entrance and exit rooms appears with probability `FLOOR_BYPASS_CHANCE`. Locked doors lead to optional rooms.
   - Chests (`CHESTS_PER_FLOOR_MIN` to `CHESTS_PER_FLOOR_MAX` per floor) are placed on non-linear paths, such as optional rooms and side branches. They are never on the direct route from the entrance to the exit. A chest gives a powerup. Whether opening a chest requires answering a question is not decided.
   - Defeating a boss drops `BOSS_POWERUP_REWARD_COUNT` powerup(s).
 - Procedurally generated levels (random, no shared seed).
@@ -121,6 +121,6 @@ Enemies, weapons, and armor are organized through shared definitions. Game logic
 - Screens (title, set manager, dungeon, card prompt, run summary):
   - Proposed: questions open over the map. A message line under the HUD describes each bump and answer.
 - HUD contents:
-  - Proposed: HP / max HP (with halves), level, XP toward the next level, floor number of total (boss floors marked), and streak (marked when the shield is active).
+  - Proposed: HP / max HP (with halves), level, XP toward the next level, floor number (with a total for sprints and a mark on boss floors), and streak (marked when the shield is active).
 - Feedback and animation for right/wrong answers:
 - Sound:

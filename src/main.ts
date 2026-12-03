@@ -6,7 +6,7 @@
 import { MIN_TAP_TARGET_PX, XP_PER_LEVEL } from './config.ts';
 import { SAMPLE_SET } from './data/sampleSet.ts';
 import { keyToDirection, tapToDirection } from './gameplay/input.ts';
-import { Run } from './gameplay/run.ts';
+import { Run, type RunMode } from './gameplay/run.ts';
 import type { Direction } from './model/floor.ts';
 import { describeOutcome, exitLockedText, formatHp } from './ui/feedback.ts';
 import { MapView } from './ui/mapView.ts';
@@ -24,12 +24,15 @@ function getElement<T extends HTMLElement = HTMLElement>(id: string): T {
 const titleScreen = getElement('title-screen');
 const dungeonScreen = getElement('dungeon-screen');
 const summaryScreen = getElement('summary-screen');
-const startButton = getElement<HTMLButtonElement>('start-sprint');
+const sprintButton = getElement<HTMLButtonElement>('start-sprint');
+const endlessButton = getElement<HTMLButtonElement>('start-endless');
+const endButton = getElement<HTMLButtonElement>('end-run');
 const backButton = getElement<HTMLButtonElement>('back-to-title');
 const message = getElement('message');
 const overlay = getElement('question-overlay');
 
 let run: Run | null = null;
+let cancelQuestionView: (() => void) | null = null;
 
 const view = new MapView(getElement('map'), (tile) => {
   const active = movableRun();
@@ -44,14 +47,16 @@ function movableRun(): Run | null {
   return run && run.status === 'playing' && !run.pending ? run : null;
 }
 
+/** Switches between the title, dungeon and summary screens. */
 function showScreen(screen: HTMLElement): void {
   for (const each of [titleScreen, dungeonScreen, summaryScreen]) {
     each.hidden = each !== screen;
   }
 }
 
-function startSprint(): void {
-  run = new Run();
+/** Starts a fresh study sprint or endless run from the title screen. */
+function startRun(mode: RunMode): void {
+  run = new Run({ mode });
   overlay.hidden = true;
   message.textContent = 'Defeat the red enemies, then take the green exit.';
   showScreen(dungeonScreen);
@@ -82,12 +87,12 @@ function step(active: Run, direction: Direction): void {
 /** Asks one question for the pending interaction, then keeps asking while a fight goes on. */
 function ask(active: Run): void {
   overlay.hidden = false;
-  askQuestion(overlay, active.session, (final) => {
+  cancelQuestionView = askQuestion(overlay, active.session, (final) => {
+    cancelQuestionView = null;
     const outcome = active.answer(final.correct);
     message.textContent = describeOutcome(outcome, active.player);
     refresh(active);
     if (active.status !== 'playing') {
-      overlay.hidden = true;
       showSummary(active);
     } else if (active.pending) {
       ask(active);
@@ -104,17 +109,26 @@ function refresh(active: Run): void {
   getElement('hud-level').textContent = `Level ${player.level}`;
   getElement('hud-xp').textContent = `XP ${player.xp % XP_PER_LEVEL} / ${XP_PER_LEVEL}`;
   const boss = active.floor.isBossFloor ? ' (boss)' : '';
-  getElement('hud-floor').textContent = `Floor ${active.floorNumber} / ${active.floors.length}${boss}`;
+  const total = active.totalFloors === null ? '' : ` / ${active.totalFloors}`;
+  getElement('hud-floor').textContent = `Floor ${active.floorNumber}${total}${boss}`;
   getElement('hud-streak').textContent = `Streak ${player.streak}${player.shieldActive ? ' (shield)' : ''}`;
   view.render(active.floor);
 }
 
+/** Closes the question overlay and reports the run's result and statistics. */
 function showSummary(finished: Run): void {
+  cancelQuestionView?.();
+  cancelQuestionView = null;
+  overlay.replaceChildren();
+  overlay.hidden = true;
   const summary = finished.summary;
-  getElement('summary-title').textContent = summary.won ? 'Victory!' : 'Game over';
+  getElement('summary-title').textContent = summary.won ? 'Victory!' : summary.status === 'lost' ? 'Game over' : 'Run ended';
   getElement('summary-message').textContent = message.textContent;
+  const floorCount = summary.totalFloors === null
+    ? String(summary.floorsCleared)
+    : `${summary.floorsCleared} / ${summary.totalFloors}`;
   const rows: [string, string][] = [
-    ['Floors cleared', `${summary.floorsCleared} / ${summary.totalFloors}`],
+    ['Floors cleared', floorCount],
     ['Questions answered', String(summary.questionsAnswered)],
     ['Correct answers', String(summary.correctCount)],
     ['Accuracy', `${Math.round(summary.accuracy * 100)}%`],
@@ -147,13 +161,20 @@ document.addEventListener('keydown', (event) => {
   }
 });
 
-startButton.addEventListener('click', startSprint);
+sprintButton.addEventListener('click', () => startRun('sprint'));
+endlessButton.addEventListener('click', () => startRun('endless'));
+endButton.addEventListener('click', () => {
+  if (run?.status !== 'playing') return;
+  run.end();
+  message.textContent = '';
+  showSummary(run);
+});
 backButton.addEventListener('click', () => {
   run = null;
   showScreen(titleScreen);
-  startButton.focus();
+  sprintButton.focus();
 });
 
 document.getElementById('app')?.style.setProperty('--min-tap', `${MIN_TAP_TARGET_PX}px`);
 getElement('set-name').textContent = `Question set: ${SAMPLE_SET.name}`;
-startButton.focus();
+sprintButton.focus();

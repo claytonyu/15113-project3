@@ -1,6 +1,6 @@
 /**
  * One dungeon floor (GAMEPLAY.md > Level Layout): a tile grid plus the things
- * standing on it. DOM-free. Floors are written as text maps (see
+ * standing on it. DOM-free. Floor definitions are text maps (see
  * `FloorDefinition`) and parsed into a live `Floor` with fresh Enemy
  * instances, so the same definition can be played again in another run.
  */
@@ -54,7 +54,7 @@ export interface Floor {
 }
 
 /**
- * A hand-made floor as text, one string per row. Shorter rows are padded with
+ * A floor as text, one string per row. Shorter rows are padded with
  * void. Characters: ' ' void, '#' wall, '.' floor, '@' entrance, '>' exit,
  * '+' door, and any character in the `EnemyLegend` for an enemy.
  */

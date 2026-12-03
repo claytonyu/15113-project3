@@ -13,23 +13,29 @@ import type { AnswerResult, AskedQuestion, QuizSession } from '../learning/quizS
 /**
  * Asks the session's next question in `container`, replacing its contents.
  * When the player presses "Continue", the container is emptied and
- * `onConfirmed` receives the final, recorded result.
+ * `onConfirmed` receives the final, recorded result. Returns a function that
+ * removes the keyboard listener if the run ends while the question is open.
  */
 export function askQuestion(
   container: HTMLElement,
   session: QuizSession,
   onConfirmed: (result: AnswerResult) => void,
-): void {
+): () => void {
   const root = document.createElement('div');
+  const keyboardListener = new AbortController();
   root.className = 'qv';
   root.style.setProperty('--min-tap', `${MIN_TAP_TARGET_PX}px`);
   container.replaceChildren(root);
 
   const asked = session.next();
-  root.append(renderQuestion(asked, (answer) => showReveal(session.submit(answer))));
+  root.append(renderQuestion(asked, (answer) => {
+    keyboardListener.abort();
+    showReveal(session.submit(answer));
+  }, keyboardListener.signal));
   // Focus right away, inside the tap that opened the question: iOS only opens
   // the keyboard for focus that happens during a user gesture.
   root.querySelector<HTMLInputElement>('.qv-input')?.focus();
+  return () => keyboardListener.abort();
 
   /** Draws the reveal screen; redrawn after an override so the grade stays current. */
   function showReveal(result: AnswerResult): void {
@@ -45,7 +51,7 @@ export function askQuestion(
 }
 
 /** The prompt plus option buttons (multiple choice) or a text box (typed). */
-function renderQuestion(asked: AskedQuestion, onAnswer: (answer: string) => void): HTMLElement {
+function renderQuestion(asked: AskedQuestion, onAnswer: (answer: string) => void, signal: AbortSignal): HTMLElement {
   const section = document.createElement('section');
   const prompt = document.createElement('h2');
   prompt.className = 'qv-prompt';
@@ -87,11 +93,10 @@ function renderQuestion(asked: AskedQuestion, onAnswer: (answer: string) => void
     if (input.value.trim() === '') {
       return;
     }
-    stopKeepingVisible();
     onAnswer(input.value);
   });
   section.append(form);
-  const stopKeepingVisible = keepAboveKeyboard(input);
+  keepAboveKeyboard(input, signal);
   return section;
 }
 
@@ -120,18 +125,17 @@ function renderReveal(asked: AskedQuestion, result: AnswerResult, onOverride: ()
 /**
  * Phone keyboards cover the bottom of the screen without always scrolling the
  * focused box into view, so re-scroll whenever the visible area shrinks.
- * Returns a function that stops listening.
+ * The question view stops listening when the player submits or ends the run.
  */
-function keepAboveKeyboard(input: HTMLInputElement): () => void {
+function keepAboveKeyboard(input: HTMLInputElement, signal: AbortSignal): void {
   const viewport = window.visualViewport;
   const scroll = (): void => {
     if (document.activeElement === input) {
       input.scrollIntoView({ block: 'center' });
     }
   };
-  input.addEventListener('focus', scroll);
-  viewport?.addEventListener('resize', scroll);
-  return () => viewport?.removeEventListener('resize', scroll);
+  input.addEventListener('focus', scroll, { signal });
+  viewport?.addEventListener('resize', scroll, { signal });
 }
 
 function makeButton(label: string, onClick: () => void, className = ''): HTMLButtonElement {

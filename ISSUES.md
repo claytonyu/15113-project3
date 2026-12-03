@@ -1,6 +1,6 @@
 # Unresolved Issues
 
-Open items as of step 4. "Proposed" items are guesses by Kiro or its agents that you have not confirmed. Parameter values are in `specs/PARAMETERS.md`.
+Open items as of step 5. "Proposed" items are starting choices pending playtesting or confirmation. Parameter values are in `specs/PARAMETERS.md`.
 
 ## Open design questions
 - **Scheduling formula:** deferred by you. `questionWeight` in `src/learning/scheduler.ts` is a placeholder. How never-asked questions are weighted is also undecided.
@@ -9,7 +9,7 @@ Open items as of step 4. "Proposed" items are guesses by Kiro or its agents that
 - **Review enemies:** how many per floor. "No question answered wrong yet" was read as ever, across runs, not this run only (assumption).
 - **Most missed cards, ties:** Proposed: a higher share of wrong answers ranks first (3 of 3 above 3 of 30).
 - **Dying should cost something:** undecided (Later Additions).
-- **Reload exploit:** runs save per floor, but the floor layout is random and not saved, so reloading may give a fresh floor.
+- **Reload behavior (step 7):** decide how to preserve the generated layout at a floor checkpoint so reloading cannot reroll the floor.
 - **Double-down `Q` key:** kept as a desktop shortcut next to the button. Not confirmed.
 - **UI and Game Feel:** feedback animations and sound are still blank in the spec.
 - **Sample set:** placeholder world capitals. The real content is undecided.
@@ -23,7 +23,7 @@ Recorded in the spec as "Proposed" by agents:
 - **Typed answers:** blank answers are ignored, not graded. Override buttons toggle. Response time excludes the reveal screen.
 - **Taps:** a tap moves one step along the longer axis toward the tapped tile.
 - **Exit:** bumping it while main enemies remain asks no question.
-- **Study sprint:** hand-made floors in order, then a random boss floor (until procedural floors).
+- **Procedural pacing:** playtest the normal-floor question budget as it grows with depth, the boss difficulty, and the frequency of a second main route.
 - **Doors and exits:** correct answers give XP and add to the streak.
 - **Run summary and HUD:** see `GAMEPLAY.md` > Core Game Loop and UI and Game Feel.
 - **Unconfirmed values:** every parameter marked "Proposed" in `PARAMETERS.md`.

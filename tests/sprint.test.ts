@@ -1,36 +1,24 @@
 /**
- * Integration test for checklist steps 2-4: plays whole study sprints through
+ * Integration tests for checklist steps 2-5: plays sprints and endless floors through
  * the real Run, QuizSession, combat, and floors, with a scripted player who
  * walks shortest paths and answers by strategy. Invariants are checked after
  * every action, so a failure points at the action that broke a rule.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CORRECT_TO_TYPED, FLOOR_CLEAR_HEAL, LEVEL_UP_MAX_HP_GAIN, SPRINT_FLOORS } from '../src/config.ts';
+import { BOSS_FLOOR_INTERVAL, CORRECT_TO_TYPED, FLOOR_CLEAR_HEAL, LEVEL_UP_MAX_HP_GAIN, SPRINT_FLOORS } from '../src/config.ts';
 import { countMainEnemiesLeft, stepFrom } from '../src/gameplay/movement.ts';
-import type { Rng } from '../src/shared/random.ts';
-import { Run, type Interaction } from '../src/gameplay/run.ts';
+import { Run, type Interaction, type RunMode } from '../src/gameplay/run.ts';
 import { samePosition, tileAt, type Direction, type Floor, type Position } from '../src/model/floor.ts';
+import { seededRng } from './helpers/seededRng.ts';
 
 const DIRECTIONS: Direction[] = ['up', 'down', 'left', 'right'];
 const WRONG_ANSWER = 'zzzz-not-an-answer';
-/** Far more actions than a sprint needs; reaching it means the player is stuck. */
+/** Enough to clear two boss intervals; reaching it means the player is stuck. */
 const MAX_ACTIONS = 20000;
 
 /** Decides whether the scripted player answers this question correctly. */
 type Strategy = (interaction: Interaction, attemptAtThisTarget: number) => boolean;
-
-/** Small seeded generator (mulberry32) so every run repeats exactly. */
-function seededRng(seed: number): Rng {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /**
  * First step of a shortest path to the nearest goal: a main enemy while any
@@ -72,24 +60,29 @@ function targetKey(interaction: Interaction): string {
   return 'exit';
 }
 
-interface SprintRecord {
+interface RunRecord {
   run: Run;
   wrongDoorOrExitAnswers: number;
   typedQuestionsAsked: number;
-  floorsSeen: string[];
+  floorsSeen: { id: string; number: number; boss: boolean }[];
 }
 
-/** Plays one sprint to the end, asserting the spec's rules after every action. */
-function playSprint(strategy: Strategy, seed: number): SprintRecord {
+/** Plays until the run ends or reaches the requested floor, checking rules along the way. */
+function playRun(strategy: Strategy, seed: number, mode: RunMode = 'sprint', stopAtFloor = Infinity): RunRecord {
   let clock = 0;
-  const run = new Run({ rng: seededRng(seed), now: () => (clock += 1000) });
+  const run = new Run({ mode, rng: seededRng(seed), now: () => (clock += 1000) });
   const correctInARow = new Map<string, number>();
   const attempts = new Map<string, number>();
   let lastQuestionId: string | null = null;
-  const record: SprintRecord = { run, wrongDoorOrExitAnswers: 0, typedQuestionsAsked: 0, floorsSeen: [run.floor.id] };
+  const record: RunRecord = { run, wrongDoorOrExitAnswers: 0, typedQuestionsAsked: 0, floorsSeen: [] };
+  const recordFloor = () => record.floorsSeen.push({
+    id: run.floor.id,
+    number: run.floorNumber,
+    boss: run.floor.isBossFloor,
+  });
+  recordFloor();
 
-  assert.equal(run.floors.length, SPRINT_FLOORS);
-  for (let action = 0; action < MAX_ACTIONS && run.status === 'playing'; action++) {
+  for (let action = 0; action < MAX_ACTIONS && run.status === 'playing' && run.floorNumber < stopAtFloor; action++) {
     const pending = run.pending;
     if (!pending) {
       const result = run.move(nextDirection(run.floor));
@@ -141,18 +134,21 @@ function playSprint(strategy: Strategy, seed: number): SprintRecord {
       assert.equal(outcome.healed, Math.min(FLOOR_CLEAR_HEAL, run.player.maxHp - hpAfterLevelUp));
       assert.equal(run.player.hp, hpAfterLevelUp + outcome.healed);
       attempts.clear();
-      if (run.status === 'playing') record.floorsSeen.push(run.floor.id);
+      if (run.status === 'playing') recordFloor();
     }
 
     assert.ok(run.player.hp >= 0 && run.player.hp <= run.player.maxHp, `HP in range: ${run.player.hp}`);
   }
 
-  assert.notEqual(run.status, 'playing', `sprint did not finish within ${MAX_ACTIONS} actions`);
+  assert.ok(
+    run.status !== 'playing' || run.floorNumber === stopAtFloor,
+    `${mode} did not end or reach floor ${stopAtFloor} within ${MAX_ACTIONS} actions`,
+  );
   return record;
 }
 
 test('a player who answers everything right wins the sprint at the boss', () => {
-  const { run, typedQuestionsAsked } = playSprint(() => true, 1);
+  const { run, typedQuestionsAsked } = playRun(() => true, 1);
   assert.equal(run.status, 'won');
   assert.equal(run.floorsCleared, SPRINT_FLOORS);
   assert.ok(run.floor.isBossFloor, 'the last floor is a boss floor');
@@ -162,7 +158,7 @@ test('a player who answers everything right wins the sprint at the boss', () => 
 });
 
 test('a player who loses every fight dies and the summary records the loss', () => {
-  const { run } = playSprint((interaction) => interaction.kind !== 'fight', 2);
+  const { run } = playRun((interaction) => interaction.kind !== 'fight', 2);
   assert.equal(run.status, 'lost');
   assert.equal(run.player.hp, 0);
   assert.equal(run.summary.won, false);
@@ -170,13 +166,13 @@ test('a player who loses every fight dies and the summary records the loss', () 
   assert.ok(run.summary.questionsAnswered > 0);
 });
 
-test('a mixed player finishes, and wrong door and exit answers are retried at no HP cost', () => {
+test('a mixed player finishes and can retry wrong exit answers at no HP cost', () => {
   const answers = seededRng(99);
   // Fights: about 75% right. Doors and exits: wrong on the first bump, right on the retry.
   const strategy: Strategy = (interaction, attempt) =>
     interaction.kind === 'fight' ? answers() < 0.75 : attempt > 1;
   for (const seed of [3, 4, 5]) {
-    const { run, wrongDoorOrExitAnswers } = playSprint(strategy, seed);
+    const { run, wrongDoorOrExitAnswers } = playRun(strategy, seed);
     assert.ok(wrongDoorOrExitAnswers > 0, 'the run included wrong door or exit answers');
     const { summary } = run;
     assert.equal(summary.questionsAnswered, run.session.stats.encounterCount);
@@ -185,7 +181,58 @@ test('a mixed player finishes, and wrong door and exit answers are retried at no
 });
 
 test('the sprint visits floors in sequence with the boss floor last', () => {
-  const { floorsSeen, run } = playSprint(() => true, 6);
+  const { floorsSeen, run } = playRun(() => true, 6);
   assert.equal(floorsSeen.length, SPRINT_FLOORS);
-  assert.deepEqual(floorsSeen, run.floors.map((f) => f.id));
+  assert.equal(run.summary.totalFloors, SPRINT_FLOORS);
+  assert.equal(new Set(floorsSeen.map(({ id }) => id)).size, SPRINT_FLOORS);
+  assert.deepEqual(floorsSeen.filter(({ boss }) => boss).map(({ number }) => number), [SPRINT_FLOORS]);
 });
+
+test('endless mode continues after multiple bosses and has no floor total', () => {
+  const lastBoss = 2 * BOSS_FLOOR_INTERVAL;
+  const { floorsSeen, run } = playRun(() => true, 7, 'endless', lastBoss + 1);
+  assert.equal(run.status, 'playing');
+  assert.equal(run.floorNumber, lastBoss + 1);
+  assert.equal(run.summary.floorsCleared, lastBoss);
+  assert.equal(run.summary.totalFloors, null);
+  assert.deepEqual(floorsSeen.filter(({ boss }) => boss).map(({ number }) => number), [BOSS_FLOOR_INTERVAL, lastBoss]);
+});
+
+test('running out of HP in endless mode ends the run as a defeat', () => {
+  const { run } = playRun((interaction) => interaction.kind !== 'fight', 8, 'endless');
+  assert.equal(run.player.hp, 0);
+  assert.equal(run.summary.status, 'lost');
+  assert.equal(run.pending, null);
+});
+
+for (const mode of ['sprint', 'endless'] as const) {
+  test(`${mode} can end while a fight question is awaiting confirmation`, () => {
+    const run = new Run({ mode, rng: seededRng(9) });
+    for (let action = 0; !run.pending && action < MAX_ACTIONS; action++) {
+      run.move(nextDirection(run.floor));
+    }
+    assert.equal(run.pending?.kind, 'fight');
+    run.session.next();
+    run.session.submit(WRONG_ANSWER);
+    run.answer(run.session.confirm().correct);
+    assert.equal(run.pending?.kind, 'fight');
+
+    const question = run.session.next();
+    run.session.submit(question.question.answers[0]);
+
+    const hp = run.player.hp;
+    run.end();
+    assert.equal(run.status, 'ended');
+    assert.equal(run.summary.status, 'ended');
+    assert.equal(run.summary.won, false);
+    assert.equal(run.pending, null);
+    assert.equal(run.session.current, null);
+    assert.equal(run.session.pendingResult, null);
+    assert.equal(run.player.hp, hp);
+    assert.equal(run.summary.questionsAnswered, 1);
+    assert.equal(run.summary.correctCount, 0);
+    assert.equal(run.session.stats.encounterCount, 1);
+    assert.throws(() => run.move('right'));
+    assert.throws(() => run.answer(true));
+  });
+}

@@ -144,4 +144,10 @@ export class QuizSession {
     this.current = null;
     return { ...result };
   }
+
+  /** Discards an open question or reveal without recording an encounter. */
+  cancel(): void {
+    this.current = null;
+    this.pendingResult = null;
+  }
 }

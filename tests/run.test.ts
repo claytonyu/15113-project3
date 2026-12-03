@@ -1,9 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ENEMY_DEFINITIONS, FLOOR_CLEAR_HEAL, PLAYER_START_HP, SPRINT_FLOORS, WEAPON_DEFINITIONS } from '../src/config.ts';
-import { BOSS_FLOORS, NORMAL_FLOORS } from '../src/data/floors.ts';
 import { wrongAnswerDamage } from '../src/gameplay/combat.ts';
-import { Run, sprintFloorSequence, type AnswerOutcome } from '../src/gameplay/run.ts';
+import { Run, type AnswerOutcome } from '../src/gameplay/run.ts';
 import { Enemy } from '../src/model/gameObjects.ts';
 import type { FloorDefinition } from '../src/model/floor.ts';
 
@@ -35,19 +34,11 @@ function clearExit(run: Run): AnswerOutcome {
   return run.answer(true);
 }
 
-test('the sprint has SPRINT_FLOORS floors: normal floors in order, a boss floor last', () => {
-  const floors = sprintFloorSequence(fixedRng);
-  assert.equal(floors.length, SPRINT_FLOORS);
-  floors.slice(0, -1).forEach((floor, i) => assert.equal(floor, NORMAL_FLOORS[i % NORMAL_FLOORS.length]));
-  assert.ok(BOSS_FLOORS.includes(floors.at(-1)!));
-});
-
 test('a default run starts on floor 1 of the sprint, without review enemies', () => {
   const run = new Run({ rng: fixedRng });
   assert.equal(run.mode, 'sprint');
-  assert.equal(run.floors.length, SPRINT_FLOORS);
+  assert.equal(run.totalFloors, SPRINT_FLOORS);
   assert.equal(run.floorNumber, 1);
-  assert.equal(run.floor.id, NORMAL_FLOORS[0]!.id);
   assert.equal(run.player.hp, PLAYER_START_HP);
   assert.equal(run.status, 'playing');
   assert.ok(run.floor.enemies.every((placed) => placed.role !== 'review'));
@@ -211,6 +202,7 @@ test('the summary counts floors, answers and accuracy', () => {
   clearExit(run);
   assert.deepEqual(run.summary, {
     mode: 'sprint',
+    status: 'playing',
     won: false,
     floorsCleared: 1,
     totalFloors: 2,

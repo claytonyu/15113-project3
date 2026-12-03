@@ -23,7 +23,15 @@ body {
   text-align: center;
 }
 
-.menu button {
+.mode-buttons {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.menu button,
+#end-run {
   min-height: var(--min-tap);
   padding: 0 1.5rem;
   font-size: max(1.1rem, 16px);
@@ -35,7 +43,9 @@ body {
 }
 
 .menu button:hover,
-.menu button:focus-visible {
+.menu button:focus-visible,
+#end-run:hover,
+#end-run:focus-visible {
   background: #3d3649;
 }
 
@@ -60,9 +70,15 @@ body {
 #hud {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.25rem 1rem;
   padding: 0.5rem 1rem;
   font-weight: bold;
+}
+
+#end-run {
+  margin-left: auto;
+  padding: 0 0.75rem;
 }
 
 #message {

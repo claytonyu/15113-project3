@@ -12,19 +12,19 @@
  * A fight stays pending until the enemy or the player is defeated. A door or
  * exit asks one question per bump, so a wrong answer lets the player walk away.
  */
-import { FLOOR_CLEAR_HEAL, SPRINT_FLOORS } from '../config.ts';
-import { BOSS_FLOORS, ENEMY_LEGEND, NORMAL_FLOORS } from '../data/floors.ts';
+import { BOSS_FLOOR_INTERVAL, FLOOR_CLEAR_HEAL, SPRINT_FLOORS } from '../config.ts';
+import { ENEMY_LEGEND } from '../data/floors.ts';
 import { SAMPLE_SET } from '../data/sampleSet.ts';
 import { parseFloor, type Direction, type Door, type Floor, type FloorDefinition, type FloorEnemy } from '../model/floor.ts';
 import { resolveAnswer, type CombatResult } from './combat.ts';
+import { generateFloor } from './floorGeneration.ts';
 import { defeatEnemy, movePlayer, unlockDoor, type MoveResult } from './movement.ts';
 import { Player } from './player.ts';
 import { QuizSession } from '../learning/quizSession.ts';
 import type { Rng } from '../shared/random.ts';
 
-/** Only study sprints for now; endless mode arrives with procedural floors. */
-export type RunMode = 'sprint';
-export type RunStatus = 'playing' | 'won' | 'lost';
+export type RunMode = 'sprint' | 'endless';
+export type RunStatus = 'playing' | 'won' | 'lost' | 'ended';
 
 /** The bump waiting for an answer. */
 export type Interaction =
@@ -41,9 +41,10 @@ export type AnswerOutcome =
 
 export interface RunSummary {
   mode: RunMode;
+  status: RunStatus;
   won: boolean;
   floorsCleared: number;
-  totalFloors: number;
+  totalFloors: number | null;
   questionsAnswered: number;
   correctCount: number;
   /** Correct answers as a fraction from 0 to 1; 0 if nothing was answered. */
@@ -53,34 +54,19 @@ export interface RunSummary {
 
 /** Injectable for tests. The real game passes nothing and stays unseeded. */
 export interface RunOptions {
+  mode?: RunMode;
   rng?: Rng;
   /** Milliseconds clock for the quiz session's response times. */
   now?: () => number;
-  /** The floors to play in order. Defaults to `sprintFloorSequence`. */
-  floors?: FloorDefinition[];
+  /** Optional explicit layout sequence for a finite sprint. */
+  floors?: readonly FloorDefinition[];
 }
 
-/**
- * SPRINT_FLOORS floors: the hand-made normal floors in order (repeating if
- * needed), then a random boss floor last. Procedural floors replace this later.
- */
-export function sprintFloorSequence(rng: Rng = Math.random): FloorDefinition[] {
-  const floors: FloorDefinition[] = [];
-  for (let i = 0; i < SPRINT_FLOORS - 1; i++) {
-    floors.push(NORMAL_FLOORS[i % NORMAL_FLOORS.length]!);
-  }
-  floors.push(BOSS_FLOORS[Math.floor(rng() * BOSS_FLOORS.length)]!);
-  return floors;
-}
-
-/** Parses a fresh copy of a floor. Review enemies wait for the review step, so they are left out. */
-function loadFloor(definition: FloorDefinition): Floor {
-  return parseFloor(definition, ENEMY_LEGEND, { includeReviewEnemies: false });
-}
-
+/** Tracks the active floor and carries player and quiz state across transitions. */
 export class Run {
-  readonly mode: RunMode = 'sprint';
-  readonly floors: FloorDefinition[];
+  readonly mode: RunMode;
+  /** Endless mode has no last floor. */
+  readonly totalFloors: number | null;
   /** One player for the whole run, so HP, XP and the streak carry over between floors. */
   readonly player = new Player();
   readonly session: QuizSession;
@@ -92,21 +78,31 @@ export class Run {
   questionsAnswered = 0;
   correctCount = 0;
   private readonly rng: Rng;
+  private readonly floorOverrides?: readonly FloorDefinition[];
 
   constructor(options: RunOptions = {}) {
+    this.mode = options.mode ?? 'sprint';
+    if (options.floors && (this.mode === 'endless' || options.floors.length === 0)) {
+      throw new Error('An explicit floor sequence must be a non-empty sprint.');
+    }
+    this.floorOverrides = options.floors?.slice();
+    this.totalFloors = this.mode === 'endless' ? null : (this.floorOverrides?.length ?? SPRINT_FLOORS);
     this.rng = options.rng ?? Math.random;
     this.session = new QuizSession(SAMPLE_SET, { rng: this.rng, now: options.now });
-    this.floors = options.floors ?? sprintFloorSequence(this.rng);
-    const first = this.floors[0];
-    if (!first) {
-      throw new Error('A run needs at least one floor.');
-    }
-    this.floor = loadFloor(first);
+    this.floor = this.loadFloor(1);
   }
 
   /** Starts at 1 and feeds depth damage. Stays on the last floor once the run is won. */
   get floorNumber(): number {
-    return Math.min(this.floorsCleared + 1, this.floors.length);
+    return this.status === 'won' ? this.floorsCleared : this.floorsCleared + 1;
+  }
+
+  /** Ends play at any point. Only already confirmed answers count. */
+  end(): void {
+    if (this.status !== 'playing') return;
+    this.status = 'ended';
+    this.pending = null;
+    this.session.cancel();
   }
 
   /**
@@ -158,9 +154,10 @@ export class Run {
   get summary(): RunSummary {
     return {
       mode: this.mode,
+      status: this.status,
       won: this.status === 'won',
       floorsCleared: this.floorsCleared,
-      totalFloors: this.floors.length,
+      totalFloors: this.totalFloors,
       questionsAnswered: this.questionsAnswered,
       correctCount: this.correctCount,
       accuracy: this.questionsAnswered === 0 ? 0 : this.correctCount / this.questionsAnswered,
@@ -185,11 +182,21 @@ export class Run {
   private clearFloor(): number {
     const healed = this.player.heal(FLOOR_CLEAR_HEAL);
     this.floorsCleared += 1;
-    if (this.floorsCleared === this.floors.length) {
+    if (this.floorsCleared === this.totalFloors) {
       this.status = 'won';
     } else {
-      this.floor = loadFloor(this.floors[this.floorsCleared]!);
+      this.floor = this.loadFloor(this.floorNumber);
     }
     return healed;
+  }
+
+  /** Generates only the floor the player is about to enter. */
+  private loadFloor(floorNumber: number): Floor {
+    const isBossFloor = this.mode === 'endless'
+      ? floorNumber % BOSS_FLOOR_INTERVAL === 0
+      : floorNumber === this.totalFloors;
+    const definition = this.floorOverrides?.[floorNumber - 1]
+      ?? generateFloor(floorNumber, isBossFloor, this.rng);
+    return parseFloor(definition, ENEMY_LEGEND, { includeReviewEnemies: false });
   }
 }

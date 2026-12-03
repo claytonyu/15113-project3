@@ -11,7 +11,10 @@
     <section id="title-screen" class="screen menu">
       <h1>Dungeon Flashcards</h1>
       <p id="set-name"></p>
-      <button type="button" id="start-sprint">Start study sprint</button>
+      <div class="mode-buttons">
+        <button type="button" id="start-sprint">Start study sprint</button>
+        <button type="button" id="start-endless">Start endless run</button>
+      </div>
     </section>
 
     <section id="dungeon-screen" class="screen" hidden>
@@ -21,6 +24,7 @@
         <span id="hud-xp"></span>
         <span id="hud-floor"></span>
         <span id="hud-streak"></span>
+        <button type="button" id="end-run">End run</button>
       </header>
       <p id="message" role="status" aria-live="polite"></p>
       <div id="map-area">

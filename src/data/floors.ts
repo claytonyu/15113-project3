@@ -1,5 +1,5 @@
 /**
- * Hand-made floors for step 4, until procedural floors arrive in step 5.
+ * Shared enemy legend and hand-made floors for the map demo.
  * Map characters are explained on `FloorDefinition`; enemies use the legend
  * below. Each normal floor needs roughly FLOOR_QUESTIONS_MIN to
  * FLOOR_QUESTIONS_MAX questions (main enemy hits plus the exit), and has
@@ -13,6 +13,7 @@ export const ENEMY_LEGEND: EnemyLegend = {
   s: { definition: ENEMY_DEFINITIONS.small, role: 'main' },
   m: { definition: ENEMY_DEFINITIONS.medium_a, role: 'main' },
   M: { definition: ENEMY_DEFINITIONS.medium_b, role: 'main' },
+  L: { definition: ENEMY_DEFINITIONS.large, role: 'main' },
   B: { definition: ENEMY_DEFINITIONS.boss, role: 'main' },
   o: { definition: ENEMY_DEFINITIONS.small, role: 'optional' },
   O: { definition: ENEMY_DEFINITIONS.medium_a, role: 'optional' },
