@@ -3,7 +3,7 @@
  * Gameplay and learning rules live in src/gameplay and src/learning.
  * Questions use the reusable question view alongside the playfield.
  */
-import { DOUBLE_DOWN_KEY, MIN_TAP_TARGET_PX, POWERUP_DEFINITIONS, SPRINT_FLOORS, XP_PER_LEVEL } from './config.ts';
+import { BOSS_FLOOR_INTERVAL, DOUBLE_DOWN_KEY, MIN_TAP_TARGET_PX, POWERUP_DEFINITIONS, SPRINT_FLOORS, XP_PER_LEVEL } from './config.ts';
 import { SAMPLE_SET, loadBundledQuestionSets } from './data/sampleSet.ts';
 import { keyToDirection, tapToDirection } from './gameplay/input.ts';
 import { countMainEnemiesLeft } from './gameplay/movement.ts';
@@ -106,7 +106,7 @@ const potionButton = makePowerupButton('healing-potion', usePotion);
 function updateSoundButtons(): void {
   for (const button of soundButtons) {
     button.setAttribute('aria-pressed', String(cues.enabled));
-    button.textContent = cues.enabled ? 'Sound on' : 'Sound off';
+    button.querySelector('.btn-label')!.textContent = cues.enabled ? 'Sound on' : 'Sound off';
   }
 }
 
@@ -167,7 +167,7 @@ function showScreen(screen: HTMLElement): void {
 /** Matches the on-map exit counter with a plain-language next step. */
 function floorObjective(active: Run): string {
   const remaining = countMainEnemiesLeft(active.floor);
-  if (remaining === 0) return 'Exit open · Take the exit';
+  if (remaining === 0) return 'Exit open. Take the exit';
   return `Defeat ${remaining} marked ${remaining === 1 ? 'enemy' : 'enemies'} to open the exit`;
 }
 
@@ -184,9 +184,22 @@ function refreshQuestionSets(): void {
   const selectedIds = new Set(library.selectedIds);
   selectedSets = questionSets.filter(({ id }) => selectedIds.has(id));
   const canStart = selectedSets.length > 0;
-  getElement('chosen-sets').textContent = canStart
-    ? `Selected sets: ${selectedSets.map(({ name }) => name).join(', ')}`
-    : 'Select at least one set with flashcards to start a new run.';
+  const chosenSets = getElement('chosen-sets');
+  chosenSets.classList.toggle('is-empty', !canStart);
+  if (canStart) {
+    const chips = selectedSets.map(({ name }) => {
+      const chip = document.createElement('span');
+      chip.className = 'set-chip';
+      chip.textContent = name;
+      return chip;
+    });
+    const list = document.createElement('span');
+    list.className = 'set-chips';
+    list.append(...chips);
+    chosenSets.replaceChildren('Playing from ', list);
+  } else {
+    chosenSets.textContent = 'Select at least one set with flashcards to start a new run.';
+  }
   sprintButton.disabled = endlessButton.disabled = !canStart;
   statsButton.disabled = questionSets.length === 0;
   const statsSetId = statsSetPicker.value || selectedSets[0]?.id;
@@ -226,12 +239,12 @@ function refreshResumeButtons(): void {
     if (saved) {
       const sets = savedQuestionSets(saved);
       const label = sets.length > 1 ? `${sets.length} sets` : sets[0]?.name ?? 'Set unavailable';
-      button.textContent = `Resume ${modeNames[mode]} · Floor ${saved.floorNumber} · ${label}`;
+      const from = sets.length > 0 ? ` with ${label}` : ' (set unavailable)';
+      button.textContent = `Resume at floor ${saved.floorNumber}${from}`;
+      button.setAttribute('aria-label', `Resume ${modeNames[mode]} at floor ${saved.floorNumber}${from}`);
     }
   }
-  const hide = resumeButtons.sprint.hidden && resumeButtons.endless.hidden;
-  getElement('resume-buttons').hidden = hide;
-  getElement('resume-help').hidden = hide;
+  getElement('resume-help').hidden = resumeButtons.sprint.hidden && resumeButtons.endless.hidden;
 }
 
 /** Toggles debug mode from the title screen without exposing a menu control. */
@@ -246,8 +259,15 @@ function showTitle(): void {
   run = null;
   refreshResumeButtons();
   showScreen(titleScreen);
+  // The page moves focus here itself, so this focus does not open a doorway's gate.
+  document.documentElement.classList.remove('tab-focus');
   (sprintButton.disabled ? getElement('manage-sets') : sprintButton).focus();
 }
+// Marks focus moved with Tab, so the title doorways open only for that focus.
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Tab') document.documentElement.classList.add('tab-focus');
+});
+document.addEventListener('pointerdown', () => document.documentElement.classList.remove('tab-focus'));
 
 /** Starts fresh after asking before an existing checkpoint would be replaced. */
 function startRun(mode: RunMode): void {
@@ -489,7 +509,7 @@ function simulateAnswer(correct: boolean): void {
 
 /** Updates the player's health readout at the same time as the impact popup. */
 function refreshHealth(player: Player): void {
-  getElement('hud-hp').textContent = `HP ${formatHp(player.hp)} / ${formatHp(player.maxHp)}`;
+  getElement('hud-hp').textContent = `${formatHp(player.hp)} / ${formatHp(player.maxHp)}`;
   const health = getElement<HTMLProgressElement>('hud-health');
   health.max = player.maxHp;
   health.value = player.hp;
@@ -500,16 +520,16 @@ function refresh(active: Run): void {
   const { player } = active;
   refreshHealth(player);
   getElement('hud-level').textContent = `Level ${player.level}`;
-  getElement('hud-xp').textContent = `XP ${player.xp % XP_PER_LEVEL} / ${XP_PER_LEVEL}`;
+  getElement('hud-xp').textContent = `${player.xp % XP_PER_LEVEL} / ${XP_PER_LEVEL} XP`;
   const experience = getElement<HTMLProgressElement>('hud-experience');
   experience.max = XP_PER_LEVEL;
   experience.value = player.xp % XP_PER_LEVEL;
-  const boss = active.floor.isBossFloor ? ' (boss)' : '';
-  const total = active.totalFloors === null ? '' : ` / ${active.totalFloors}`;
-  getElement('hud-floor').textContent = `Floor ${active.floorNumber}${total}${boss}`;
-  const streak = getElement('hud-streak');
-  streak.textContent = `Streak ${player.streak}${player.shieldActive ? ' · Shield' : ''}`;
-  streak.classList.toggle('shield-ready', player.shieldActive);
+  const total = active.totalFloors === null ? '' : ` of ${active.totalFloors}`;
+  const floorLabel = getElement('hud-floor');
+  floorLabel.textContent = `${active.floor.isBossFloor ? 'Boss floor' : 'Floor'} ${active.floorNumber}${total}`;
+  floorLabel.parentElement!.classList.toggle('is-boss', active.floor.isBossFloor);
+  getElement('hud-streak').textContent = `Streak ${player.streak}${player.shieldActive ? ', shielded' : ''}`;
+  getElement('hud-streak-chip').classList.toggle('shield-ready', player.shieldActive);
   const required = countMainEnemiesLeft(active.floor);
   const objective = floorObjective(active);
   if (floorGoal.textContent !== objective) floorGoal.textContent = objective;
@@ -579,6 +599,7 @@ function showSummary(finished: Run): void {
   closeQuestion();
   const summary = finished.summary;
   getElement('summary-title').textContent = summary.won ? 'Victory!' : summary.status === 'lost' ? 'Game over' : 'Run ended';
+  summaryScreen.dataset.result = summary.won ? 'won' : summary.status === 'lost' ? 'lost' : 'ended';
   getElement('summary-message').textContent = message.textContent;
   const floorCount = summary.totalFloors === null
     ? String(summary.floorsCleared)
@@ -721,8 +742,12 @@ for (const button of soundButtons) {
 
 document.getElementById('app')?.style.setProperty('--min-tap', `${MIN_TAP_TARGET_PX}px`);
 paint(getElement('title-crest'), 'crest');
+for (const doorway of document.querySelectorAll<HTMLElement>('.doorway')) paint(doorway, 'wallFace');
+for (const gate of document.querySelectorAll<HTMLElement>('.gate-closed')) paint(gate, 'gateClosed');
+for (const gate of document.querySelectorAll<HTMLElement>('.gate-open')) paint(gate, 'gateOpen');
 updateSoundButtons();
-getElement('run-guide').textContent = `Study sprint: defeat the boss on floor ${SPRINT_FLOORS}. Endless: see how far you can descend.`;
+getElement('sprint-detail').textContent = `${SPRINT_FLOORS} floors. Defeat the boss on the last one.`;
+getElement('endless-detail').textContent = `No last floor. A boss waits every ${BOSS_FLOOR_INTERVAL} floors.`;
 window.addEventListener('pageshow', (event) => {
   if (!event.persisted) return;
   refreshQuestionSets();

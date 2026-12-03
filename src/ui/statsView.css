@@ -1,26 +1,4 @@
-/* Styles for the statistics and checkpoint controls. */
+/* The statistics screen scrolls on its own; its layout lives in menus.css. */
 #stats-screen {
   overflow-y: auto;
-}
-
-#statistics figure {
-  margin: 1rem 0;
-}
-
-#statistics canvas {
-  display: block;
-  width: 100%;
-}
-
-#statistics ol {
-  padding-left: 1.5rem;
-  text-align: left;
-}
-
-#statistics li + li {
-  margin-top: 0.5rem;
-}
-
-#title-screen .resume-buttons {
-  margin-top: 0.75rem;
 }

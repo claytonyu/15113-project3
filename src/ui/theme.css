@@ -1,4 +1,8 @@
 /* Shared palette and type for the game and its design preview. */
+@import '@fontsource/pixelify-sans/latin-500.css';
+@import '@fontsource/pixelify-sans/latin-700.css';
+@import '@fontsource/atkinson-hyperlegible/latin-400.css';
+@import '@fontsource/atkinson-hyperlegible/latin-700.css';
 :root {
   color-scheme: dark;
   --bg: #191814;
@@ -12,7 +16,38 @@
   --gold: #d4af79;
   --leaf: #b9c6a4;
   --rust: #d68e7c;
+  --ember: #503b29;
   --display: Georgia, serif;
   --body: system-ui, sans-serif;
   --label: ui-monospace, SFMono-Regular, Consolas, monospace;
+  /* Menus, pages, and the run HUD: a pixel display face and a face chosen for legibility. */
+  --font-pixel: 'Pixelify Sans', Georgia, serif;
+  --font-read: 'Atkinson Hyperlegible', system-ui, sans-serif;
+  /* Type scale, ratio 1.25. */
+  --step--1: 0.875rem;
+  --step-0: 1rem;
+  --step-1: 1.25rem;
+  --step-2: 1.563rem;
+  --step-3: 1.953rem;
+  --step-4: 2.441rem;
+  --step-5: 3.815rem;
+  /* Pixel edge: corners lose one border-width square, like the sprites. */
+  --px: 3px;
+  --pixel-box: polygon(
+    0 var(--px), var(--px) var(--px), var(--px) 0,
+    calc(100% - var(--px)) 0, calc(100% - var(--px)) var(--px), 100% var(--px),
+    100% calc(100% - var(--px)), calc(100% - var(--px)) calc(100% - var(--px)), calc(100% - var(--px)) 100%,
+    var(--px) 100%, var(--px) calc(100% - var(--px)), 0 calc(100% - var(--px))
+  );
+  /* 9x8 pixel icons, drawn with currentColor through a mask. */
+  --icon-heart: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 8' shape-rendering='crispEdges'%3E%3Cpath d='M1 0h2v1h-2zM6 0h2v1h-2zM0 1h4v1h-4zM5 1h4v1h-4zM0 2h9v1h-9zM0 3h9v1h-9zM1 4h7v1h-7zM2 5h5v1h-5zM3 6h3v1h-3zM4 7h1v1h-1z'/%3E%3C/svg%3E");
+  --icon-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 8' shape-rendering='crispEdges'%3E%3Cpath d='M4 0h1v1h-1zM3 1h3v1h-3zM3 2h3v1h-3zM0 3h9v1h-9zM1 4h7v1h-7zM2 5h5v1h-5zM2 6h2v1h-2zM5 6h2v1h-2zM1 7h2v1h-2zM6 7h2v1h-2z'/%3E%3C/svg%3E");
+  --icon-stairs: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 8' shape-rendering='crispEdges'%3E%3Cpath d='M6 0h3v1h-3zM6 1h3v1h-3zM4 2h5v1h-5zM4 3h5v1h-5zM2 4h7v1h-7zM2 5h7v1h-7zM0 6h9v1h-9zM0 7h9v1h-9z'/%3E%3C/svg%3E");
+  --icon-flame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 8' shape-rendering='crispEdges'%3E%3Cpath d='M4 0h1v1h-1zM3 1h2v1h-2zM3 2h3v1h-3zM2 3h5v1h-5zM1 4h3v1h-3zM5 4h3v1h-3zM1 5h2v1h-2zM6 5h2v1h-2zM1 6h3v1h-3zM5 6h3v1h-3zM2 7h5v1h-5z'/%3E%3C/svg%3E");
+  --icon-shield: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 8' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h9v1h-9zM0 1h4v1h-4zM5 1h4v1h-4zM0 2h4v1h-4zM5 2h4v1h-4zM0 3h4v1h-4zM5 3h4v1h-4zM1 4h3v1h-3zM5 4h3v1h-3zM1 5h7v1h-7zM2 6h5v1h-5zM3 7h3v1h-3z'/%3E%3C/svg%3E");
+  --icon-sound: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 8' shape-rendering='crispEdges'%3E%3Cpath d='M3 0h1v1h-1zM7 0h1v1h-1zM2 1h2v1h-2zM8 1h1v1h-1zM0 2h4v1h-4zM5 2h1v1h-1zM8 2h1v1h-1zM0 3h4v1h-4zM6 3h1v1h-1zM8 3h1v1h-1zM0 4h4v1h-4zM6 4h1v1h-1zM8 4h1v1h-1zM0 5h4v1h-4zM5 5h1v1h-1zM8 5h1v1h-1zM2 6h2v1h-2zM8 6h1v1h-1zM3 7h1v1h-1zM7 7h1v1h-1z'/%3E%3C/svg%3E");
+  --icon-mute: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 8' shape-rendering='crispEdges'%3E%3Cpath d='M3 0h1v1h-1zM2 1h2v1h-2zM0 2h4v1h-4zM5 2h1v1h-1zM8 2h1v1h-1zM0 3h4v1h-4zM6 3h2v1h-2zM0 4h4v1h-4zM6 4h2v1h-2zM0 5h4v1h-4zM5 5h1v1h-1zM8 5h1v1h-1zM2 6h2v1h-2zM3 7h1v1h-1z'/%3E%3C/svg%3E");
+  --icon-pause: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 8' shape-rendering='crispEdges'%3E%3Cpath d='M1 0h2v1h-2zM6 0h2v1h-2zM1 1h2v1h-2zM6 1h2v1h-2zM1 2h2v1h-2zM6 2h2v1h-2zM1 3h2v1h-2zM6 3h2v1h-2zM1 4h2v1h-2zM6 4h2v1h-2zM1 5h2v1h-2zM6 5h2v1h-2zM1 6h2v1h-2zM6 6h2v1h-2zM1 7h2v1h-2zM6 7h2v1h-2z'/%3E%3C/svg%3E");
+  --icon-flag: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 8' shape-rendering='crispEdges'%3E%3Cpath d='M1 0h2v1h-2zM1 1h7v1h-7zM1 2h6v1h-6zM1 3h7v1h-7zM1 4h1v1h-1zM1 5h1v1h-1zM1 6h1v1h-1zM1 7h1v1h-1z'/%3E%3C/svg%3E");
+  --icon-back: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 8' shape-rendering='crispEdges'%3E%3Cpath d='M3 0h1v1h-1zM2 1h2v1h-2zM1 2h7v1h-7zM0 3h8v1h-8zM1 4h7v1h-7zM2 5h2v1h-2zM3 6h1v1h-1z'/%3E%3C/svg%3E");
 }

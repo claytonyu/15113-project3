@@ -1,4 +1,6 @@
 /** Manages device-local question sets, the next run's selection, and TSV imports. */
+import './theme.css';
+import './menus.css';
 import { loadBundledQuestionSets } from '../data/sampleSet.ts';
 import { parseQuestionSetTsv } from '../learning/importTsv.ts';
 import type { Question, QuestionSet } from '../model/question.ts';
@@ -74,9 +76,10 @@ async function changeLibrary(change: (library: QuestionLibrary) => void, message
 }
 
 /** Creates a non-submitting button for a set or card action. */
-function actionButton(label: string, action: () => void): HTMLButtonElement {
+function actionButton(label: string, action: () => void, variant = ''): HTMLButtonElement {
   const button = document.createElement('button');
   button.type = 'button';
+  button.className = `btn btn-small ${variant}`.trim();
   button.textContent = label;
   button.addEventListener('click', action);
   return button;
@@ -91,7 +94,9 @@ function renderLibrary(): void {
 
   const rows = sets.map((set) => {
     const row = document.createElement('li');
+    row.classList.toggle('is-editing', set.id === editingSetId);
     const label = document.createElement('label');
+    label.className = 'row-main';
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
     checkbox.checked = selectedIds.includes(set.id);
@@ -108,8 +113,14 @@ function renderLibrary(): void {
       Array.from(setList.querySelectorAll('input'))[sets.indexOf(set)]?.focus();
     });
     const count = set.questions.length;
-    label.append(checkbox, ` ${set.name} (${count} ${count === 1 ? 'card' : 'cards'})`);
-    row.append(label, ' ', actionButton('Edit', () => openEditor(set.id)));
+    const name = document.createElement('span');
+    name.className = 'row-title';
+    name.textContent = set.name;
+    const detail = document.createElement('span');
+    detail.className = 'row-detail';
+    detail.textContent = count === 0 ? 'No cards yet' : `${count} ${count === 1 ? 'card' : 'cards'}`;
+    label.append(checkbox, name, detail);
+    row.append(label, actionButton('Edit', () => openEditor(set.id)));
     return row;
   });
   setList.replaceChildren(...rows);
@@ -132,15 +143,36 @@ function renderEditor(): void {
   if (!set) return;
   editorHeading.textContent = set.name;
   editSetName.value = set.name;
+  if (set.questions.length === 0) {
+    const empty = document.createElement('li');
+    empty.className = 'row-empty';
+    empty.textContent = 'No questions yet. Add one below or import a TSV file.';
+    questionList.replaceChildren(empty);
+    return;
+  }
   questionList.replaceChildren(...set.questions.map((question) => {
     const item = document.createElement('li');
-    const text = document.createElement('span');
-    text.textContent = `${question.prompt} · ${question.answers.join(' / ')}`;
-    item.append(
-      text, ' ',
-      actionButton('Edit', () => editQuestion(question)), ' ',
-      actionButton('Delete', () => deleteQuestion(set.id, question)),
+    item.dataset.id = question.id;
+    item.classList.toggle('is-editing', question.id === editingQuestionId);
+    const text = document.createElement('div');
+    text.className = 'row-main';
+    const prompt = document.createElement('span');
+    prompt.className = 'row-title';
+    prompt.textContent = question.prompt;
+    const [answer, ...alternates] = question.answers;
+    const answers = document.createElement('span');
+    answers.className = 'row-detail';
+    answers.textContent = alternates.length > 0
+      ? `Answer: ${answer}. Also accepts ${alternates.join(', ')}.`
+      : `Answer: ${answer}`;
+    text.append(prompt, answers);
+    const actions = document.createElement('div');
+    actions.className = 'row-actions';
+    actions.append(
+      actionButton('Edit', () => editQuestion(question)),
+      actionButton('Delete', () => deleteQuestion(set.id, question), 'btn-danger'),
     );
+    item.append(text, actions);
     return item;
   }));
 }
@@ -149,6 +181,7 @@ function renderEditor(): void {
 function openEditor(id: string): void {
   editingSetId = id;
   editQuestion();
+  renderLibrary();
   renderEditor();
   editorHeading.focus();
 }
@@ -156,6 +189,9 @@ function openEditor(id: string): void {
 /** Loads an existing card into the form or switches to adding a new one. */
 function editQuestion(question?: Question): void {
   editingQuestionId = question?.id ?? null;
+  for (const row of questionList.querySelectorAll<HTMLElement>('li[data-id]')) {
+    row.classList.toggle('is-editing', row.dataset.id === editingQuestionId);
+  }
   questionHeading.textContent = question ? 'Edit question' : 'Add a question';
   saveQuestion.textContent = question ? 'Save question' : 'Add question';
   cancelQuestion.hidden = !question;

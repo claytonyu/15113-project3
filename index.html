@@ -8,42 +8,68 @@
 </head>
 <body>
   <main id="app">
-    <section id="title-screen" class="screen menu">
-      <span id="title-crest" aria-hidden="true"></span>
-      <h1>Quizblade</h1>
-      <p id="run-guide"></p>
-      <p id="chosen-sets" role="status"></p>
-      <p><a class="menu-link" id="manage-sets" href="./import.html">Manage question sets</a></p>
-      <div class="mode-buttons">
-        <button type="button" id="start-sprint">Start study sprint</button>
-        <button type="button" id="start-endless">Start endless run</button>
+    <section id="title-screen" class="screen menu title" aria-labelledby="game-title">
+      <header class="title-head">
+        <span id="title-crest" aria-hidden="true"></span>
+        <div class="title-words">
+          <h1 id="game-title">Quizblade</h1>
+          <p class="tagline">Fight through a dungeon by answering your own flashcards.</p>
+        </div>
+        <button type="button" id="title-sound" class="btn btn-quiet sound-toggle" aria-label="Game sound" aria-pressed="true"><span class="icon" aria-hidden="true"></span><span class="btn-label">Sound on</span></button>
+      </header>
+      <div class="doors">
+        <article class="door" aria-labelledby="sprint-name">
+          <button type="button" id="start-sprint" class="doorway" aria-label="Start study sprint" aria-describedby="sprint-detail">
+            <span class="door-gate" aria-hidden="true"><span class="gate gate-closed"></span><span class="gate gate-open"></span></span>
+            <span class="door-name" id="sprint-name">Study sprint</span>
+            <span class="door-detail" id="sprint-detail"></span>
+          </button>
+          <button type="button" id="resume-sprint" class="btn door-resume" hidden></button>
+        </article>
+        <article class="door" aria-labelledby="endless-name">
+          <button type="button" id="start-endless" class="doorway" aria-label="Start endless run" aria-describedby="endless-detail">
+            <span class="door-gate" aria-hidden="true"><span class="gate gate-closed"></span><span class="gate gate-open"></span></span>
+            <span class="door-name" id="endless-name">Endless run</span>
+            <span class="door-detail" id="endless-detail"></span>
+          </button>
+          <button type="button" id="resume-endless" class="btn door-resume" hidden></button>
+        </article>
       </div>
-      <div class="mode-buttons resume-buttons" id="resume-buttons" hidden>
-        <button type="button" id="resume-sprint" hidden></button>
-        <button type="button" id="resume-endless" hidden></button>
+      <p id="resume-help" class="fine-print" hidden>Resume starts at the entrance of the last saved floor.</p>
+      <div class="next-run">
+        <p id="chosen-sets" role="status"></p>
+        <a class="btn" id="manage-sets" href="./import.html">Manage question sets</a>
       </div>
-      <p id="resume-help" hidden>Resume starts at the entrance of the last saved floor.</p>
-      <div class="mode-buttons title-options">
-        <button type="button" id="open-stats">Learning stats</button>
-        <button type="button" id="title-sound" aria-label="Game sound" aria-pressed="true">Sound on</button>
-      </div>
-      <p id="debug-mode-indicator" class="debug-mode-indicator" role="status" hidden>Debug mode</p>
-      <p id="title-save-status" role="status" hidden></p>
+      <nav class="title-options" aria-label="More">
+        <button type="button" id="open-stats" class="btn btn-quiet">Learning stats</button>
+        <p id="debug-mode-indicator" class="debug-mode-indicator" role="status" hidden>Debug mode</p>
+      </nav>
+      <p id="title-save-status" class="save-error" role="status" hidden></p>
     </section>
-
     <section id="dungeon-screen" class="screen" tabindex="-1" hidden>
       <header id="hud">
         <div class="vitals" aria-label="Run status">
-          <span class="meter-stack"><span id="hud-hp"></span><progress id="hud-health" aria-label="Health"></progress></span>
-          <span class="meter-stack"><span><span id="hud-level"></span> · <span id="hud-xp"></span></span><progress id="hud-experience" aria-label="Experience toward next level"></progress></span>
-          <span id="hud-floor"></span>
-          <span id="hud-streak"></span>
-          <span id="floor-goal" role="status"></span>
+          <span class="meter meter-hp">
+            <span class="icon icon-heart" aria-hidden="true"></span>
+            <span class="meter-bar">
+              <progress id="hud-health" aria-label="Health"></progress>
+              <span class="meter-text"><span class="sr-only">Health </span><span id="hud-hp"></span></span>
+            </span>
+          </span>
+          <span class="meter meter-xp">
+            <span class="icon icon-star" aria-hidden="true"></span>
+            <span id="hud-level"></span>
+            <span class="meter-bar meter-bar--thin"><progress id="hud-experience" aria-label="Experience toward next level"></progress></span>
+            <span id="hud-xp" class="meter-small"></span>
+          </span>
+          <span class="chip chip-floor"><span class="icon icon-stairs" aria-hidden="true"></span><span id="hud-floor"></span></span>
+          <span class="chip chip-streak" id="hud-streak-chip"><span class="icon" aria-hidden="true"></span><span id="hud-streak"></span></span>
         </div>
+        <span id="floor-goal" role="status"></span>
         <div class="run-actions">
-          <button type="button" id="run-sound" aria-label="Game sound" aria-pressed="true">Sound on</button>
-          <button type="button" id="pause-run" hidden>Pause run</button>
-          <button type="button" id="end-run">End run</button>
+          <button type="button" id="run-sound" class="hud-button sound-toggle" aria-label="Game sound" aria-pressed="true"><span class="icon" aria-hidden="true"></span><span class="btn-label">Sound on</span></button>
+          <button type="button" id="pause-run" class="hud-button" aria-label="Pause run" hidden><span class="icon icon-pause" aria-hidden="true"></span><span class="btn-label">Pause</span></button>
+          <button type="button" id="end-run" class="hud-button" aria-label="End run"><span class="icon icon-flag" aria-hidden="true"></span><span class="btn-label">End run</span></button>
         </div>
       </header>
       <p id="movement-hint" hidden><span>Use WASD or arrow keys to move. </span><span>Tap a tile to take one step toward it. </span>Bump an enemy to answer. Solid diamonds mark required enemies.</p>
@@ -76,31 +102,42 @@
       </div>
     </section>
 
-    <section id="summary-screen" class="screen menu" hidden>
-      <h1 id="summary-title"></h1>
-      <p id="summary-message"></p>
-      <dl id="summary-stats"></dl>
-      <div class="mode-buttons">
-        <button type="button" id="start-review" hidden>Review missed questions</button>
-        <button type="button" id="back-to-title">Back to title</button>
+    <section id="summary-screen" class="screen menu page" aria-labelledby="summary-title" hidden>
+      <div class="page-column">
+        <h1 id="summary-title" class="result-title"></h1>
+        <p id="summary-message" class="lede"></p>
+        <dl id="summary-stats" class="ledger"></dl>
+        <div class="actions">
+          <button type="button" id="start-review" class="btn btn-primary" hidden>Review missed questions</button>
+          <button type="button" id="back-to-title" class="btn">Back to title</button>
+        </div>
       </div>
     </section>
-
-    <section id="review-screen" class="screen menu" hidden>
-      <h1>Review missed questions</h1>
-      <p id="review-progress" role="status"></p>
-      <div id="review-question"></div>
-      <div id="review-debug-controls" class="mode-buttons" hidden>
-        <button type="button" id="review-simulate-correct">Simulate correct</button>
-        <button type="button" id="review-simulate-wrong">Simulate wrong</button>
+    <section id="review-screen" class="screen menu page" aria-labelledby="review-heading" hidden>
+      <div class="page-column">
+        <header class="page-head">
+          <h1 id="review-heading">Review missed questions</h1>
+          <p id="review-progress" class="review-progress" role="status"></p>
+        </header>
+        <div id="review-question" class="slab"></div>
+        <div id="review-debug-controls" class="actions" hidden>
+          <button type="button" id="review-simulate-correct" class="btn">Simulate correct</button>
+          <button type="button" id="review-simulate-wrong" class="btn">Simulate wrong</button>
+        </div>
+        <div class="actions">
+          <button type="button" id="leave-review" class="btn">Back to summary</button>
+        </div>
       </div>
-      <button type="button" id="leave-review">Back to summary</button>
     </section>
-    <section id="stats-screen" class="screen menu" hidden>
-      <h1>Learning stats</h1>
-      <p><label>Question set <select id="stats-set" autocomplete="off"></select></label></p>
-      <div id="statistics"></div>
-      <button type="button" id="leave-stats">Back to title</button>
+    <section id="stats-screen" class="screen menu page" aria-labelledby="stats-heading" hidden>
+      <div class="page-column page-column--wide">
+        <header class="page-head page-head--bar">
+          <button type="button" id="leave-stats" class="btn btn-quiet btn-back"><span class="icon icon-back" aria-hidden="true"></span>Back to title</button>
+          <h1 id="stats-heading">Learning stats</h1>
+          <label class="field field-inline">Question set <select id="stats-set" autocomplete="off"></select></label>
+        </header>
+        <div id="statistics"></div>
+      </div>
     </section>
   </main>
   <script type="module" src="/src/main.ts"></script>

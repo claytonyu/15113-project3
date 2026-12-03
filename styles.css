@@ -1,5 +1,6 @@
 /* Game screens. Map and question styles live next to their views in src/ui. */
 @import './src/ui/theme.css';
+@import './src/ui/menus.css';
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -16,61 +17,16 @@ button { font: inherit; }
 h1, h2 { font-family: var(--display); }
 .screen { min-height: 100dvh; }
 
-.menu {
-  max-width: 38rem;
-  margin-inline: auto;
-  padding: clamp(1.5rem, 7vh, 4rem) 1rem 2rem;
-  text-align: center;
-}
-
 body:has(#title-screen:not([hidden])) {
   background: radial-gradient(ellipse at 50% 0%, #423326, var(--bg) min(29rem, 65%) );
 }
-
-.menu-link {
-  color: inherit;
-}
-
-#stats-set {
-  max-width: 100%;
-  font: inherit;
-}
-
-.menu button:disabled {
-  cursor: default;
-  opacity: 0.55;
-}
-
-#chosen-sets {
-  overflow-wrap: anywhere;
-}
-
-#title-crest {
-  display: block;
-  width: 4.5rem;
-  aspect-ratio: 1;
-  margin: 0 auto 1.25rem;
-  border: 1px solid var(--line);
-  background: var(--art) center / 3rem no-repeat, var(--field);
-  box-shadow: 0 0 0 4px var(--raised), 0 0 0 5px var(--line-soft);
-  image-rendering: pixelated;
-}
-
-.menu h1 {
-  font-size: clamp(2rem, 6vw, 3.3rem);
-  margin: 0 0 0.75rem;
-}
-
-.menu > p { color: var(--muted); }
-.mode-buttons, .run-actions, .vitals, .debug-controls {
+.debug-controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
 }
-.mode-buttons { justify-content: center; }
-
-.menu button, #hud button, #debug-floor-controls button, #debug-answer-controls button, #next-fight-question {
+#debug-floor-controls button, #debug-answer-controls button, #next-fight-question {
   min-height: var(--min-tap, 64px);
   padding: 0.5rem 1rem;
   border: 1px solid var(--line);
@@ -78,34 +34,11 @@ body:has(#title-screen:not([hidden])) {
   color: inherit;
   cursor: pointer;
 }
-
-.menu button:not(:disabled):hover, #hud button:not(:disabled):hover, #debug-floor-controls button:not(:disabled):hover, #debug-answer-controls button:not(:disabled):hover, #next-fight-question:hover { background: var(--raised); }
-.menu button#start-sprint, #next-fight-question {
-  background: #503b29;
+#debug-floor-controls button:not(:disabled):hover, #debug-answer-controls button:not(:disabled):hover, #next-fight-question:hover { background: var(--raised); }
+#next-fight-question {
+  background: var(--ember);
   border-color: var(--gold);
 }
-
-.title-options, #review-screen > .mode-buttons, #leave-review { margin-top: 1rem; }
-.debug-mode-indicator {
-  display: inline-block;
-  margin: 1rem 0 0;
-  padding: 0.35rem 0.7rem;
-  border: 1px solid var(--gold);
-  background: #503b29;
-  color: var(--gold);
-  font: 0.84rem/1.2 var(--label);
-  text-transform: uppercase;
-}
-
-#summary-stats {
-  display: grid;
-  grid-template-columns: auto auto;
-  justify-content: center;
-  gap: 0.5rem 1rem;
-  text-align: left;
-}
-#summary-stats dd { margin: 0; font-weight: bold; }
-
 #dungeon-screen {
   display: flex;
   position: relative;
@@ -114,57 +47,125 @@ body:has(#title-screen:not([hidden])) {
   min-height: 0;
 }
 
+/* Run HUD: vitals on the left, the floor goal in the middle, run actions on the right. */
 #hud {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
   gap: 0.4rem 1rem;
-  padding: 0.35rem clamp(0.5rem, 2vw, 1rem);
-  border-bottom: 1px solid var(--line-soft);
-  background: linear-gradient(95deg, #392d23, var(--surface) 75%);
+  padding: 0.4rem clamp(0.5rem, 2vw, 1rem);
+  border-bottom: var(--px) solid var(--line-soft);
+  background: var(--surface);
+  font-family: var(--font-read);
 }
-
 .vitals {
-  gap: 0.45rem clamp(0.65rem, 2vw, 1.25rem);
-  font: clamp(0.88rem, 1.15vw, 1.05rem)/1.4 var(--label);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem clamp(0.6rem, 1.6vw, 1.1rem);
+  font: 700 var(--step--1)/1.2 var(--font-read);
+  font-variant-numeric: tabular-nums;
 }
-
-.meter-stack { display: grid; gap: 0.15rem; }
-.meter-stack progress {
+.meter { display: inline-flex; align-items: center; gap: 0.45rem; }
+.meter-hp .icon { color: var(--rust); }
+.meter-xp .icon { color: var(--gold); }
+.meter-bar {
+  position: relative;
+  display: block;
+  width: clamp(6rem, 11vw, 9rem);
+  height: 1.4rem;
+  border: 2px solid var(--line-soft);
+  background: var(--field);
+}
+.meter-bar--thin { width: clamp(3.5rem, 7vw, 6rem); height: 0.65rem; }
+.meter-bar progress {
+  position: absolute;
+  inset: 0;
+  display: block;
   width: 100%;
-  min-width: 5.5rem;
-  height: 0.4rem;
+  height: 100%;
   appearance: none;
   border: 0;
-  background: var(--field);
+  background: transparent;
   accent-color: var(--gold);
 }
-progress::-webkit-progress-bar { background: var(--field); }
+.meter-bar progress::-webkit-progress-bar { background: transparent; }
 progress::-webkit-progress-value { background: var(--gold); }
 progress::-moz-progress-bar { background: var(--gold); }
-#hud-health::-webkit-progress-value { background: var(--rust); }
-#hud-health::-moz-progress-bar { background: var(--rust); }
-#hud-streak.shield-ready { color: var(--leaf); }
+/* A deep red fill keeps the light HP numbers readable on top of it. */
+#hud-health::-webkit-progress-value { background: #9c4a3c; }
+#hud-health::-moz-progress-bar { background: #9c4a3c; }
+.meter-text {
+  position: relative;
+  display: flex;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+  text-shadow: 1px 1px 0 #000b;
+}
+#hud-level { font: 500 var(--step-0)/1 var(--font-pixel); }
+.meter-small { color: var(--muted); font-weight: 400; }
+.chip {
+  --px: 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.6rem;
+  border: 2px solid var(--line-soft);
+  background: var(--raised);
+  clip-path: var(--pixel-box);
+}
+.chip-floor .icon { color: var(--muted); }
+.chip-floor.is-boss { border-color: var(--rust); color: var(--rust); }
+.chip-floor.is-boss .icon { color: var(--rust); }
+.chip-streak .icon { --i: var(--icon-flame); color: var(--gold); }
+.chip-streak.shield-ready { border-color: var(--leaf); color: var(--leaf); }
+.chip-streak.shield-ready .icon { --i: var(--icon-shield); color: var(--leaf); }
 #floor-goal {
-  padding: 0.15rem 0.45rem;
-  border: 1px solid var(--line);
+  --px: 2px;
+  justify-self: center;
+  min-width: 0;
+  padding: 0.35rem 0.75rem;
+  border: 2px solid var(--line);
+  background: var(--field);
   color: var(--gold);
-  line-height: 1.45;
+  font: 700 var(--step--1)/1.35 var(--font-read);
+  text-align: center;
+  clip-path: var(--pixel-box);
 }
 #floor-goal::before {
   display: inline-block;
   content: '';
   width: 0.45rem;
   height: 0.45rem;
-  margin-inline: 0.08rem 0.45rem;
+  margin-inline: 0.08rem 0.5rem;
   background: var(--rust);
   transform: rotate(45deg);
 }
-#floor-goal.exit-ready { color: var(--leaf); }
+#floor-goal.exit-ready { border-color: var(--leaf); color: var(--leaf); }
 #floor-goal.exit-ready::before { background: var(--leaf); border-radius: 50%; }
-#hud button { padding: 0.25rem 0.7rem; font-size: 0.9rem; }
-#hud button:disabled { cursor: default; opacity: 0.6; }
+.run-actions { display: flex; align-items: center; gap: 0.35rem; }
+.hud-button {
+  --px: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0.35rem 0.75rem;
+  border: 2px solid var(--line-soft);
+  background: transparent;
+  color: var(--muted);
+  font: 700 var(--step--1)/1 var(--font-read);
+  cursor: pointer;
+  clip-path: var(--pixel-box);
+}
+.hud-button:hover:not(:disabled) { border-color: var(--line); background: var(--raised); color: var(--ink); }
+#end-run:hover:not(:disabled) { border-color: var(--rust); color: var(--rust); }
+.hud-button:focus-visible { outline: 2px solid var(--gold); outline-offset: -5px; }
+.hud-button:disabled { cursor: default; opacity: 0.6; }
 #debug-floor-limit { color: var(--muted); font-size: 0.84rem; }
 /* Debug controls are overlays so enabling them cannot add a HUD row or resize the map. */
 #debug-floor-controls {
@@ -308,11 +309,17 @@ progress::-moz-progress-bar { background: var(--gold); }
     max-height: 68%;
     padding: 0.65rem 0.8rem;
   }
-  #hud { gap: 0.3rem 0.5rem; }
-  #hud button { min-height: 44px; }
+  #hud { grid-template-columns: minmax(0, 1fr) auto; gap: 0.35rem 0.5rem; }
+  #floor-goal { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; }
+  .hud-button { padding-inline: 0.5rem; }
+  .hud-button .btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   #question-context { margin-bottom: 0.3rem; }
 }
 
+@media (max-width: 30rem) {
+  .meter-small { display: none; }
+  .meter-bar { width: 5rem; }
+}
 @media (max-width: 48rem) {
   #question-overlay .qv-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #question-overlay .qv-options button { padding-inline: 0.55rem; overflow-wrap: anywhere; }

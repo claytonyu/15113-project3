@@ -83,6 +83,29 @@ export function recentAccuracy(
   });
 }
 
+/** Totals for a set's statistics overview, derived from the saved progress and answer log. */
+export interface StatsOverview {
+  answered: number;
+  cardsSeen: number;
+  cardCount: number;
+  recentCorrect: number;
+  recentCount: number;
+  /** Confirmed correct answers in a row, counting back from the latest one in the log. */
+  currentStreak: number;
+}
+export function statsOverview(set: QuestionSet, stats: SetStats, windowSize = STATS_GRAPH_WINDOW): StatsOverview {
+  const recent = windowSize > 0 ? stats.log.slice(-windowSize) : [];
+  let currentStreak = 0;
+  for (let index = stats.log.length - 1; index >= 0 && stats.log[index]![1]; index -= 1) currentStreak += 1;
+  return {
+    answered: stats.encounterCount,
+    cardsSeen: set.questions.filter(({ id }) => progressFor(stats, id)[0] > 0).length,
+    cardCount: set.questions.length,
+    recentCorrect: recent.filter(([, correct]) => correct).length,
+    recentCount: recent.length,
+    currentStreak,
+  };
+}
 /** Returns the format to use for the next prompt on this card. */
 export function formatFor(stats: SetStats, questionId: string): AnswerFormat {
   return schedulingFor(stats, questionId).format;

@@ -3,60 +3,63 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Manage question sets</title>
-  <style>
-    body { max-width: 48rem; margin: 0 auto; padding: 1rem; font-family: system-ui, sans-serif; }
-    section { margin-block: 2rem; }
-    label { overflow-wrap: anywhere; }
-    input, select, button, textarea { font: inherit; max-width: 100%; }
-    textarea { display: block; box-sizing: border-box; width: min(100%, 36rem); }
-    li { margin-block: 0.5rem; overflow-wrap: anywhere; }
-  </style>
+  <title>Quizblade: manage question sets</title>
 </head>
-<body>
-  <main>
-    <p><a href="./index.html">Back to game</a></p>
-    <h1>Manage question sets</h1>
-    <p id="import-status" role="status"></p>
-    <section aria-labelledby="sets-heading">
-      <h2 id="sets-heading">Your sets</h2>
-      <p id="selection-help"></p>
-      <ul id="set-list"></ul>
-      <form id="create-set-form">
-        <label>New set name <input id="new-set-name" required></label>
-        <button type="submit">Create set</button>
-      </form>
-    </section>
-    <section id="set-editor" aria-labelledby="editor-heading" hidden>
-      <h2 id="editor-heading" tabindex="-1"></h2>
-      <form id="rename-set-form">
-        <label>Set name <input id="edit-set-name" required></label>
-        <button type="submit">Rename</button>
-        <button type="button" id="delete-set">Delete set</button>
-      </form>
-      <ul id="question-list"></ul>
-      <form id="question-form" aria-labelledby="question-heading">
-        <h3 id="question-heading">Add a question</h3>
-        <p><label>Question <textarea id="question-prompt" rows="2" required></textarea></label></p>
-        <p><label>Canonical answer <input id="canonical-answer" required></label></p>
-        <p><label>Alternate accepted answers (one per line)
-          <textarea id="alternate-answers" rows="3"></textarea>
-        </label></p>
-        <button type="submit" id="save-question">Add question</button>
-        <button type="button" id="cancel-question" hidden>Cancel edit</button>
-      </form>
-    </section>
-    <section aria-labelledby="import-heading">
-      <h2 id="import-heading">Import flashcards</h2>
-      <p>Use a UTF-8 TSV with one card per line and no header. Columns are
-        <code>recall</code>, question, canonical answer, then any alternate answers.</p>
-      <form id="import-form">
-        <p><label>Import into <select id="import-target"></select></label></p>
-        <p id="import-name-row"><label>New set name <input id="set-name" required></label></p>
-        <p><label>TSV file <input id="tsv-file" type="file" accept=".tsv,text/tab-separated-values" required></label></p>
-        <button type="submit">Import</button>
-      </form>
-    </section>
+<body class="manage-page">
+  <main class="page">
+    <div class="page-column page-column--wide">
+      <header class="page-head page-head--bar">
+        <a class="btn btn-quiet btn-back" href="./index.html"><span class="icon icon-back" aria-hidden="true"></span>Back to game</a>
+        <h1>Manage question sets</h1>
+      </header>
+      <p id="import-status" class="toast" role="status"></p>
+      <div class="manage-grid">
+        <div class="manage-sets">
+          <section aria-labelledby="sets-heading">
+            <h2 id="sets-heading">Your sets</h2>
+            <p id="selection-help" class="help"></p>
+            <ul id="set-list" class="row-list set-list"></ul>
+            <form id="create-set-form" class="inline-form">
+              <label class="field">New set name <input id="new-set-name" required></label>
+              <button type="submit" class="btn">Create set</button>
+            </form>
+          </section>
+          <details class="slab import-panel">
+            <summary><h2 id="import-heading">Import flashcards</h2></summary>
+            <p class="help">Use a UTF-8 TSV with one card per line and no header. Columns are
+              <code>recall</code>, question, canonical answer, then any alternate answers.</p>
+            <form id="import-form" class="stack-form" aria-labelledby="import-heading">
+              <label class="field">Import into <select id="import-target"></select></label>
+              <p id="import-name-row"><label class="field">New set name <input id="set-name" required></label></p>
+              <label class="field">TSV file <input id="tsv-file" type="file" accept=".tsv,text/tab-separated-values" required></label>
+              <button type="submit" class="btn btn-primary">Import</button>
+            </form>
+          </details>
+        </div>
+        <section id="set-editor" class="slab set-editor" aria-labelledby="editor-heading" hidden>
+          <h2 id="editor-heading" tabindex="-1"></h2>
+          <form id="rename-set-form" class="inline-form">
+            <label class="field">Set name <input id="edit-set-name" required></label>
+            <button type="submit" class="btn">Rename</button>
+            <button type="button" id="delete-set" class="btn btn-danger">Delete set</button>
+          </form>
+          <ul id="question-list" class="row-list question-list"></ul>
+          <form id="question-form" class="stack-form question-form" aria-labelledby="question-heading">
+            <h3 id="question-heading">Add a question</h3>
+            <label class="field">Question <textarea id="question-prompt" rows="2" required></textarea></label>
+            <label class="field">Canonical answer <input id="canonical-answer" required></label>
+            <label class="field">Alternate accepted answers, one per line
+              <textarea id="alternate-answers" rows="3"></textarea>
+            </label>
+            <div class="actions">
+              <button type="submit" id="save-question" class="btn btn-primary">Add question</button>
+              <button type="button" id="cancel-question" class="btn btn-quiet" hidden>Cancel edit</button>
+            </div>
+          </form>
+        </section>
+        <p class="editor-empty">Choose <strong>Edit</strong> on a set to see and change its questions.</p>
+      </div>
+    </div>
   </main>
   <script type="module" src="/src/ui/importPage.ts"></script>
 </body>
