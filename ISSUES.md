@@ -3,7 +3,7 @@
 Open items as of step 6. "Proposed" items are starting choices pending playtesting or confirmation. Parameter values are in `specs/PARAMETERS.md`.
 
 ## Open design questions
-- **Scheduling formula:** deferred by you. `questionWeight` in `src/learning/scheduler.ts` is a placeholder. How never-asked questions are weighted is also undecided.
+- **Scheduling balance:** playtest how quickly misses return, how much of a set a sprint covers, and how well players answer later typed checks. The draw weights are tunable in `specs/PARAMETERS.md`.
 - **Fuzzy matching at 0.15** (your value): "hypothyroidism" still passes for "hyperthyroidism". Answers of 6 letters or fewer must be typed exactly ("Tokio" fails for "Tokyo").
 - **Loot balance:** playtest equal odds for potions and double-down and the placement of chests behind optional doors.
 - **Review pacing:** playtest one review enemy per newly generated floor after the player has missed a card. Step 7 will make that history available across runs.

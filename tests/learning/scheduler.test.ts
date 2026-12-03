@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SR_RECENCY_WEIGHT, SR_WRONG_WEIGHT } from '../../src/config.ts';
-import { pickNextQuestion, questionWeight } from '../../src/learning/scheduler.ts';
+import { pickNextQuestion, questionProbabilities } from '../../src/learning/scheduler.ts';
 import { createSetStats, recordEncounter } from '../../src/learning/stats.ts';
 import type { Question } from '../../src/model/question.ts';
+import { seededRng } from '../helpers/seededRng.ts';
 
 function q(id: string): Question {
   return { id, prompt: `Prompt ${id}`, answers: [id] };
@@ -11,12 +11,53 @@ function q(id: string): Question {
 
 const QUESTIONS = [q('a'), q('b'), q('c')];
 
-test('questionWeight: last answer wrong counts SR_WRONG_WEIGHT, otherwise 1, plus recency', () => {
-  assert.equal(questionWeight([0, 0, 0, 0], 0), 1, 'never asked');
-  assert.equal(questionWeight([2, 0, 2, 5], 5), 1, 'just answered right');
-  assert.equal(questionWeight([2, 1, 0, 5], 5), SR_WRONG_WEIGHT, 'just answered wrong');
-  assert.equal(questionWeight([2, 1, 0, 5], 9), SR_WRONG_WEIGHT + 4 * SR_RECENCY_WEIGHT);
-  assert.equal(questionWeight([0, 0, 0, 0], 3), 1 + 3 * SR_RECENCY_WEIGHT, 'unseen questions gain recency');
+test('repeated misses get more weight and recovery reduces the boost', () => {
+  const stats = createSetStats();
+  stats.encounterCount = 30;
+  stats.progress.a = [8, 5, 0, 28];
+  stats.progress.b = [8, 1, 0, 29];
+  stats.progress.c = [8, 5, 3, 30];
+  stats.scheduling.a = { format: 'mc', promotionStreak: 0, counts: { mc: [8, 5] } };
+  stats.scheduling.b = { format: 'mc', promotionStreak: 0, counts: { mc: [8, 1] } };
+  stats.scheduling.c = { format: 'typed', promotionStreak: 1, counts: { mc: [7, 5], typed: [1, 0] } };
+
+  const [frequentMiss, isolatedMiss, recovered] = questionProbabilities(QUESTIONS, stats);
+  assert.ok(frequentMiss! > isolatedMiss! && isolatedMiss! > recovered!);
+  assert.ok(recovered! > 0, 'recovered cards still have a positive chance');
+});
+
+test('past mistakes at a harder format do not inflate the easier format’s miss estimate', () => {
+  const stats = createSetStats();
+  stats.encounterCount = 40;
+  stats.progress.a = [10, 5, 0, 11];
+  stats.progress.b = [10, 5, 0, 12];
+  stats.scheduling.a = { format: 'mc', promotionStreak: 0, counts: { mc: [6, 1], typed: [4, 4] } };
+  stats.scheduling.b = { format: 'mc', promotionStreak: 0, counts: { mc: [6, 5], typed: [4, 0] } };
+  const [mostlyTypedMisses, mostlyMultipleChoiceMisses] = questionProbabilities(QUESTIONS.slice(0, 2), stats);
+  assert.ok(mostlyMultipleChoiceMisses! > mostlyTypedMisses!);
+});
+
+test('coverage favors unseen and overdue cards while capping how much age helps', () => {
+  const stats = createSetStats();
+  stats.encounterCount = 50;
+  stats.progress.b = [1, 0, 1, 40];
+  stats.progress.c = [1, 0, 1, 49];
+  stats.scheduling.b = stats.scheduling.c = { format: 'mc', promotionStreak: 1, counts: { mc: [1, 0] } };
+  const probabilities = questionProbabilities(QUESTIONS, stats, { deckSize: 6 });
+  const [unseen, overdue, recent] = probabilities;
+  assert.ok(unseen! > overdue! && overdue! > recent!);
+  assert.ok(Math.abs(probabilities.reduce((sum, value) => sum + value, 0) - 1) < 1e-12);
+  stats.progress.b[3] = 2;
+  assert.deepEqual(questionProbabilities(QUESTIONS, stats, { deckSize: 6 }), probabilities);
+});
+
+test('review rank favors the first eligible card without forcing it', () => {
+  const stats = createSetStats();
+  const [first, second, third] = questionProbabilities(QUESTIONS, stats, { preferRank: true });
+  assert.ok(first! > second! && second! > third! && third! > 0);
+  const rng = seededRng(39);
+  const selections = Array.from({ length: 150 }, () => pickNextQuestion(QUESTIONS, stats, rng, null, { preferRank: true }).id);
+  assert.deepEqual([...new Set(selections)].sort(), ['a', 'b', 'c']);
 });
 
 test('pickNextQuestion walks the weights in order', () => {

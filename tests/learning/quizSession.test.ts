@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CORRECT_TO_TYPED, MC_OPTION_COUNT } from '../../src/config.ts';
+import { CORRECT_TO_ADVANCE, MC_OPTION_COUNT } from '../../src/config.ts';
 import { QuizSession, type AskedQuestion } from '../../src/learning/quizSession.ts';
 import type { Rng } from '../../src/shared/random.ts';
 import { createSetStats, recordEncounter } from '../../src/learning/stats.ts';
@@ -128,9 +128,9 @@ test('calls out of order throw and change nothing', () => {
   assert.equal(session.stats.log.length, 1);
 });
 
-test('a question switches to typed after CORRECT_TO_TYPED correct answers and back after a wrong one', () => {
+test('a question switches to typed after CORRECT_TO_ADVANCE correct answers and back after a wrong one', () => {
   const session = new QuizSession(ONE_QUESTION);
-  for (let i = 0; i < CORRECT_TO_TYPED; i++) {
+  for (let i = 0; i < CORRECT_TO_ADVANCE; i++) {
     assert.equal(answerOne(session, true).format, 'mc');
   }
   const typed = session.next();
@@ -143,7 +143,7 @@ test('a question switches to typed after CORRECT_TO_TYPED correct answers and ba
 
 test('typed answers use fuzzy matching', () => {
   const stats = createSetStats();
-  for (let i = 0; i < CORRECT_TO_TYPED; i++) {
+  for (let i = 0; i < CORRECT_TO_ADVANCE; i++) {
     recordEncounter(stats, 'only', true, 0);
   }
   const session = new QuizSession(ONE_QUESTION, { stats });
@@ -154,7 +154,7 @@ test('typed answers use fuzzy matching', () => {
 
 test('overrides apply to typed answers, can be undone, and decide what is recorded', () => {
   const stats = createSetStats();
-  for (let i = 0; i < CORRECT_TO_TYPED; i++) {
+  for (let i = 0; i < CORRECT_TO_ADVANCE; i++) {
     recordEncounter(stats, 'only', true, 0);
   }
   const session = new QuizSession(ONE_QUESTION, { stats });
@@ -173,12 +173,12 @@ test('overrides apply to typed answers, can be undone, and decide what is record
   assert.equal(final.correct, true);
   assert.equal(final.overridden, true);
   assert.equal(stats.log.at(-1)?.[1], true);
-  assert.equal(stats.progress.only?.[2], CORRECT_TO_TYPED + 1, 'streak kept growing');
+  assert.equal(stats.progress.only?.[2], CORRECT_TO_ADVANCE + 1, 'streak kept growing');
 });
 
 test('"I was wrong" turns a matched typed answer wrong and drops it to multiple choice', () => {
   const stats = createSetStats();
-  for (let i = 0; i < CORRECT_TO_TYPED; i++) {
+  for (let i = 0; i < CORRECT_TO_ADVANCE; i++) {
     recordEncounter(stats, 'only', true, 0);
   }
   const session = new QuizSession(ONE_QUESTION, { stats });
@@ -206,6 +206,20 @@ test('the question just asked is never asked next when the set has others', () =
     assert.notEqual(asked.question.id, previous, `encounter ${i + 1}`);
     previous = asked.question.id;
   }
+});
+
+test('reloading a two-card set excludes the last confirmed card on the first draw', () => {
+  const set: QuestionSet = { ...SAMPLE_SET, questions: SAMPLE_SET.questions.slice(0, 2) };
+  const first = new QuizSession(set, { rng: () => 0 });
+  const asked = answerOne(first, true);
+  const resumed = new QuizSession(set, { stats: first.stats, rng: () => 0 });
+  assert.notEqual(resumed.next().question.id, asked.question.id);
+});
+
+test('ranked review can select a lower-ranked eligible card', () => {
+  const session = new QuizSession(SAMPLE_SET, { rng: () => 0.999999 });
+  const [first, second] = SAMPLE_SET.questions;
+  assert.equal(session.next([first!, second!], true).question.id, second!.id);
 });
 
 test('a one-question set repeats its question, with padded options', () => {

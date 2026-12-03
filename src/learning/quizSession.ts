@@ -17,7 +17,8 @@ import { isFuzzyMatch } from './fuzzy.ts';
 import { buildOptions, isCorrectChoice, type McOption } from './multipleChoice.ts';
 import type { Rng } from '../shared/random.ts';
 import { pickNextQuestion } from './scheduler.ts';
-import { createSetStats, formatFor, progressFor, recordEncounter, type AnswerFormat, type SetStats } from './stats.ts';
+import type { AnswerFormat } from './formatProgress.ts';
+import { createSetStats, formatFor, recordEncounter, type SetStats } from './stats.ts';
 
 /** A question as it is being asked. `options` is empty for typed questions. */
 export interface AskedQuestion {
@@ -62,7 +63,7 @@ export class QuizSession {
   current: AskedQuestion | null = null;
   pendingResult: AnswerResult | null = null;
   private askedAt = 0;
-  private lastQuestionId: string | null = null;
+  private lastQuestionId: string | null;
   /** Counts for this session only; lifetime counts live in `stats`. */
   answeredCount = 0;
   correctCount = 0;
@@ -77,19 +78,23 @@ export class QuizSession {
     this.rng = options.rng ?? Math.random;
     this.now = options.now ?? Date.now;
     this.stats = options.stats ?? createSetStats();
+    this.lastQuestionId = this.stats.log.at(-1)?.[0] ?? null;
     this.onProgress = options.onProgress;
   }
 
   /** Picks the next question and starts its response timer. */
-  next(questions: readonly Question[] = this.questionSet.questions, preferOrder = false): AskedQuestion {
+  next(questions: readonly Question[] = this.questionSet.questions, preferRank = false): AskedQuestion {
     if (this.current) {
       throw new Error('A question is already open; confirm() it first.');
     }
-    const preferred = preferOrder ? (questions.find((card) => card.id !== this.lastQuestionId) ?? questions[0]) : undefined;
-    const question = preferred ?? pickNextQuestion(questions, this.stats, this.rng, this.lastQuestionId);
-    const format = formatFor(progressFor(this.stats, question.id));
+    const question = pickNextQuestion(questions, this.stats, this.rng, this.lastQuestionId, {
+      preferRank,
+      deckSize: this.questionSet.questions.length,
+    });
+    const format = formatFor(this.stats, question.id);
     const options = format === 'mc' ? buildOptions(question, this.questionSet, this.rng) : [];
     this.current = { question, format, options };
+    this.lastQuestionId = question.id;
     this.askedAt = this.now();
     return this.current;
   }
@@ -141,14 +146,13 @@ export class QuizSession {
     if (!result) {
       throw new Error('Nothing to confirm; call submit() first.');
     }
-    recordEncounter(this.stats, result.questionId, result.correct, result.responseMs);
+    recordEncounter(this.stats, result.questionId, result.correct, result.responseMs, { format: result.format });
     this.answeredCount += 1;
     if (result.correct) {
       this.correctCount += 1;
     } else {
       this.missedQuestionIds.add(result.questionId);
     }
-    this.lastQuestionId = result.questionId;
     this.pendingResult = null;
     this.current = null;
     this.onProgress?.(this.stats);

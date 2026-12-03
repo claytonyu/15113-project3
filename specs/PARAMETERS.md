@@ -35,13 +35,19 @@ Every number or choice below is a named parameter. In the code they live togethe
 ### Questions and grading
 | Parameter | Value | Source | Meaning |
 |---|---|---|---|
-| `CORRECT_TO_TYPED` | 2 | You | Consecutive correct answers before a question is asked as typed |
+| `CORRECT_TO_ADVANCE` | 2 | You | Consecutive correct answers at the current format before advancing one level |
 | `MC_OPTION_COUNT` | 4 | Proposed | Options per multiple choice question (missing ones are `None`) |
 | `FUZZY_MAX_EDIT_RATIO` | 0.15 | You | Typed answers within this fraction of the answer's length in edits count as correct |
 | `FUZZY_IGNORE_CASE` | true | Proposed | Ignore capitalization when grading typed answers |
 | `FUZZY_TRIM_WHITESPACE` | true | Proposed | Ignore leading, trailing and repeated spaces |
-| `SR_WRONG_WEIGHT` | 3.0 | Proposed | How much more likely a question is to be picked after being answered wrong |
-| `SR_RECENCY_WEIGHT` | 0.1 | Proposed | Small bonus per question asked since this one last appeared |
+| `SR_PERFORMANCE_SHARE` | 0.8 | Proposed | Share of each draw determined by performance, from 0 to 1. Coverage gets the remaining share. |
+| `SR_PRIOR_MISSES` / `SR_PRIOR_ATTEMPTS` | 1 / 4 | Proposed | Prior counts added to the current format's misses and attempts. Prior attempts must be positive and at least the prior misses. |
+| `SR_MISS_RATE_WEIGHT` | 4 | Proposed | Strength of the smoothed miss rate in the performance weight |
+| `SR_STREAK_DAMPING` | 0.5 | Proposed | How quickly a correct streak reduces the miss-rate boost |
+| `SR_LAST_MISS_BONUS` | 1.5 | Proposed | Extra performance weight after the card's most recent answer was wrong |
+| `SR_UNSEEN_WEIGHT` | 3 | Proposed | Coverage weight of a card with no confirmed encounters. Must be positive. |
+| `SR_COVERAGE_BONUS_CAP` | 1 | Proposed | Maximum coverage bonus from the number of encounters since the card last appeared |
+| `SR_REVIEW_RANK_BONUS` | 1 | Proposed | Extra multiplier for review enemies. Divide by the card's rank before adding to the base multiplier. |
 
 ### Player
 | Parameter | Value | Source | Meaning |

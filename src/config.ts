@@ -33,13 +33,20 @@ export const OPTIONAL_ROOMS_MAX = 2;
 export const MIN_TAP_TARGET_PX = 64;
 
 // Questions and grading
-export const CORRECT_TO_TYPED = 2;
+export const CORRECT_TO_ADVANCE = 2;
 export const MC_OPTION_COUNT = 4;
 export const FUZZY_MAX_EDIT_RATIO = 0.15;
 export const FUZZY_IGNORE_CASE = true;
 export const FUZZY_TRIM_WHITESPACE = true;
-export const SR_WRONG_WEIGHT = 3.0;
-export const SR_RECENCY_WEIGHT = 0.1;
+export const SR_PERFORMANCE_SHARE = 0.8;
+export const SR_PRIOR_MISSES = 1;
+export const SR_PRIOR_ATTEMPTS = 4;
+export const SR_MISS_RATE_WEIGHT = 4;
+export const SR_STREAK_DAMPING = 0.5;
+export const SR_LAST_MISS_BONUS = 1.5;
+export const SR_UNSEEN_WEIGHT = 3;
+export const SR_COVERAGE_BONUS_CAP = 1;
+export const SR_REVIEW_RANK_BONUS = 1;
 
 // Player
 export const PLAYER_START_HP = 10;

@@ -5,7 +5,7 @@ import { POWERUP_DEFINITIONS } from '../../src/config.ts';
 import { SAMPLE_SET } from '../../src/data/sampleSet.ts';
 import { Run, type RunOptions } from '../../src/gameplay/run.ts';
 import type { QuizSession } from '../../src/learning/quizSession.ts';
-import { createSetStats, recordEncounter } from '../../src/learning/stats.ts';
+import { createSetStats, formatFor, recordEncounter } from '../../src/learning/stats.ts';
 import { Armor, Powerup, Weapon } from '../../src/model/gameObjects.ts';
 import { GameStorage, type KeyValueStorage } from '../../src/persistence/storage.ts';
 
@@ -169,6 +169,42 @@ test('debug mode ignores and never overwrites normal progress or checkpoints', (
   debug.answer(confirm(debug.session, true).correct);
   debug.end();
   assert.deepEqual(disk.data, persisted);
+});
+
+test('version-one learning data retains its progress without inventing format-specific counts', () => {
+  const disk = new MemoryStorage();
+  const legacy = {
+    encounterCount: 5,
+    progress: { learning: [1, 0, 1, 5], mastered: [4, 1, 3, 4] },
+    log: [
+      ['mastered', false, 15],
+      ['mastered', true, 12],
+      ['mastered', true, 9],
+      ['mastered', true, 10],
+      ['learning', true, 16],
+    ],
+  };
+  disk.setItem('dungeon-flashcards:stats:v1', JSON.stringify({ first: legacy, other: legacy }));
+  const storage = new GameStorage(disk);
+
+  const migrated = storage.loadStats('first');
+  assert.equal(migrated.encounterCount, legacy.encounterCount);
+  assert.deepEqual(migrated.log, legacy.log);
+  assert.deepEqual(migrated.progress, legacy.progress);
+  assert.equal(formatFor(migrated, 'mastered'), 'typed');
+  assert.equal(formatFor(migrated, 'learning'), 'mc');
+  assert.deepEqual(migrated.scheduling.mastered?.counts, {});
+  assert.deepEqual(migrated.scheduling.learning?.counts, {});
+
+  recordEncounter(migrated, 'learning', true, 7);
+  assert.equal(formatFor(migrated, 'learning'), 'typed', 'retains a correct answer toward first promotion');
+  recordEncounter(migrated, 'mastered', false, 19);
+  assert.equal(formatFor(migrated, 'mastered'), 'mc');
+  assert.deepEqual(migrated.scheduling.mastered?.counts, { typed: [1, 1] });
+  assert.equal(storage.saveStats('first', migrated), true);
+  assert.ok(disk.getItem('dungeon-flashcards:stats:v2'));
+  assert.deepEqual(storage.loadStats('first'), migrated);
+  assert.deepEqual(storage.loadStats('other').progress, legacy.progress);
 });
 
 test('bad saves and unavailable storage fall back without disturbing a different mode or set', () => {

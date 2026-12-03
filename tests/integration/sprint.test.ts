@@ -6,7 +6,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BOSS_FLOOR_INTERVAL, CORRECT_TO_TYPED, FLOOR_CLEAR_HEAL, LEVEL_UP_MAX_HP_GAIN, SPRINT_FLOORS } from '../../src/config.ts';
+import { BOSS_FLOOR_INTERVAL, CORRECT_TO_ADVANCE, FLOOR_CLEAR_HEAL, LEVEL_UP_MAX_HP_GAIN, SPRINT_FLOORS } from '../../src/config.ts';
 import { countMainEnemiesLeft, stepFrom } from '../../src/gameplay/movement.ts';
 import { Run, type Interaction, type RunMode } from '../../src/gameplay/run.ts';
 import { samePosition, tileAt, type Direction, type Floor, type Position } from '../../src/model/floor.ts';
@@ -104,7 +104,7 @@ function playRun(strategy: Strategy, seed: number, mode: RunMode = 'sprint', sto
     const id = asked.question.id;
     assert.notEqual(id, lastQuestionId, 'the question just asked is never repeated');
     lastQuestionId = id;
-    const expectedFormat = (correctInARow.get(id) ?? 0) >= CORRECT_TO_TYPED ? 'typed' : 'mc';
+    const expectedFormat = (correctInARow.get(id) ?? 0) >= CORRECT_TO_ADVANCE ? 'typed' : 'mc';
     assert.equal(asked.format, expectedFormat, `format for ${id}`);
     if (asked.format === 'typed') record.typedQuestionsAsked += 1;
 

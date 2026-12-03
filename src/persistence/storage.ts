@@ -3,10 +3,13 @@ import { ANSWER_LOG_MAX } from '../config.ts';
 import { ENEMY_LEGEND } from '../data/floors.ts';
 import type { RunMode } from '../gameplay/run.ts';
 import type { RunCheckpoint } from '../gameplay/runCheckpoint.ts';
+import { ANSWER_FORMAT_ORDER, type AnswerFormat, type FormatProgress } from '../learning/formatProgress.ts';
 import { createSetStats, type AnswerLogEntry, type QuestionProgress, type SetStats } from '../learning/stats.ts';
 import { parseFloor } from '../model/floor.ts';
 
-const STATS_KEY = 'dungeon-flashcards:stats:v1';
+const STATS_KEY = 'dungeon-flashcards:stats:v2';
+const LEGACY_STATS_KEY = 'dungeon-flashcards:stats:v1';
+const LEGACY_TYPED_STREAK = 2;
 const RUN_KEY = 'dungeon-flashcards:run:v1:';
 
 export type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -39,9 +42,9 @@ export class GameStorage {
 
   /** Returns a fresh statistics object when this set has no usable saved data. */
   loadStats(setId: string): SetStats {
-    const data = this.read(STATS_KEY);
-    const stats = isRecord(data) && Object.hasOwn(data, setId) ? data[setId] : undefined;
-    return decodeStats(stats) ?? createSetStats();
+    return decodeStats(this.readSet(STATS_KEY, setId))
+      ?? decodeStats(this.readSet(LEGACY_STATS_KEY, setId), true)
+      ?? createSetStats();
   }
 
   /** Updates one set while preserving other sets in the same versioned entry. */
@@ -55,6 +58,12 @@ export class GameStorage {
     } catch {
       return false;
     }
+  }
+
+  /** Reads an individual set without treating inherited keys as saved data. */
+  private readSet(key: string, setId: string): unknown {
+    const data = this.read(key);
+    return isRecord(data) && Object.hasOwn(data, setId) ? data[setId] : undefined;
   }
 
   /** Treats blocked storage or invalid JSON as absent. */
@@ -142,7 +151,7 @@ function isAnswer(tuple: unknown): tuple is AnswerLogEntry {
 }
 
 /** Reads the saved counters, bounding the log even if its configured cap changed. */
-function decodeStats(value: unknown): SetStats | null {
+function decodeStats(value: unknown, legacy = false): SetStats | null {
   if (!isRecord(value) || !isCount(value.encounterCount) || !isRecord(value.progress)
     || !Array.isArray(value.log) || value.log.length > value.encounterCount || !value.log.every(isAnswer)) return null;
   const encounterCount = value.encounterCount;
@@ -151,5 +160,53 @@ function decodeStats(value: unknown): SetStats | null {
     if (!isProgress(tuple, encounterCount)) return null;
     Object.defineProperty(progress, id, { value: tuple, writable: true, enumerable: true, configurable: true });
   }
-  return { encounterCount, progress, log: value.log.slice(-ANSWER_LOG_MAX) };
+  const scheduling = legacy ? migrateLegacyScheduling(progress) : decodeScheduling(value.scheduling, progress);
+  if (!scheduling) return null;
+  return { encounterCount, progress, scheduling, log: value.log.slice(-ANSWER_LOG_MAX) };
+}
+
+/** Uses the previous two-answer rule to preserve the old prompt, without guessing old formats. */
+function migrateLegacyScheduling(progress: SetStats['progress']): SetStats['scheduling'] {
+  return Object.fromEntries(Object.entries(progress).map(([id, [, , streak]]) => {
+    const typed = streak >= LEGACY_TYPED_STREAK;
+    const state: FormatProgress = { format: typed ? 'typed' : 'mc', promotionStreak: typed ? 0 : streak, counts: {} };
+    return [id, state];
+  }));
+}
+
+/** Checks stored format IDs against the supported formats. */
+function isAnswerFormat(value: unknown): value is AnswerFormat {
+  return ANSWER_FORMAT_ORDER.some((format) => format === value);
+}
+
+/** Reads optional per-format counts and checks them against the overall totals. */
+function decodeScheduling(value: unknown, progress: SetStats['progress']): SetStats['scheduling'] | null {
+  if (!isRecord(value)) return null;
+  const scheduling: SetStats['scheduling'] = {};
+  for (const [id, entry] of Object.entries(value)) {
+    if (!Object.hasOwn(progress, id)) return null;
+    const state = decodeFormatProgress(entry, progress[id]!);
+    if (!state) return null;
+    Object.defineProperty(scheduling, id, { value: state, writable: true, enumerable: true, configurable: true });
+  }
+  return scheduling;
+}
+
+/** Rejects impossible format histories while allowing migrated cards with empty counts. */
+function decodeFormatProgress(value: unknown, [shown, wrong, streak]: QuestionProgress): FormatProgress | null {
+  if (!isRecord(value) || !isAnswerFormat(value.format) || !isCount(value.promotionStreak)
+    || value.promotionStreak > streak || !isRecord(value.counts)) return null;
+  const counts: FormatProgress['counts'] = {};
+  let attempts = 0;
+  let misses = 0;
+  for (const [format, tuple] of Object.entries(value.counts)) {
+    if (!isAnswerFormat(format) || !Array.isArray(tuple) || tuple.length !== 2) return null;
+    const [formatShown, formatWrong] = tuple;
+    if (!isCount(formatShown) || !isCount(formatWrong) || formatWrong > formatShown) return null;
+    counts[format] = [formatShown, formatWrong];
+    attempts += formatShown;
+    misses += formatWrong;
+  }
+  if (misses > wrong || attempts - misses > shown - wrong) return null;
+  return { format: value.format, promotionStreak: value.promotionStreak, counts };
 }

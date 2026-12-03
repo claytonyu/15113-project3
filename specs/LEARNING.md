@@ -27,7 +27,10 @@ A question set has an `id`, a `name`, and a list of `questions`. The bundled sam
     - After answering, a reveal screen shows the correct answer and whether the choice was right. Consequences apply only when the user presses "Continue". There is no override button for multiple choice.
   - Typed: graded with fuzzy matching (`FUZZY_MAX_EDIT_RATIO`, `FUZZY_IGNORE_CASE`, `FUZZY_TRIM_WHITESPACE`).
     - Proposed: after normalizing, the Levenshtein edit distance to each accepted answer is computed; correct if distance / that answer's length is at most `FUZZY_MAX_EDIT_RATIO`. Blank submissions are ignored, not graded.
-  - Format by mastery: a question starts as multiple choice. After `CORRECT_TO_TYPED` correct answers in a row, it is asked as typed. A wrong answer always drops it back to multiple choice.
+- Format by mastery:
+  - Answer formats have a total order from easiest to hardest. In v1 the order is multiple choice, then typed. A later format can be inserted anywhere in the order. The ladder uses order alone, with no numeric difficulty ratings or assumed distance between formats.
+  - Start a card at its easiest supported format. After `CORRECT_TO_ADVANCE` consecutive correct answers at the current format, move up to the next supported format. A wrong answer moves down one supported format. Stay at the endpoint if there is no format in that direction.
+  - A format change resets the streak used for promotion. Keep the card's prior performance at each format and its overall correct streak. A confirmed result belongs to the format actually asked. A miss on a typed prompt does not count as a multiple choice miss.
 - Reveal screen and grade correction (typed answers):
   - After the user submits, a reveal screen shows the correct answer and the grade the fuzzy matcher gave.
   - If the matcher marked the answer wrong, a button "I was right" lets the user override it (a false negative).
@@ -45,12 +48,12 @@ A question set has an `id`, a `name`, and a list of `questions`. The bundled sam
 - All grades are binary (right or wrong) for now.
 
 ## Spaced Repetition
-- Wall time since past answer should NOT be the primary decision of what question appears. It should be some function of the correctness and (less importantly) the number of cards since last answer (`SR_WRONG_WEIGHT`, `SR_RECENCY_WEIGHT`). The exact formula is deferred.
-  - Proposed placeholder (`questionWeight` in `src/learning/scheduler.ts`): weighted random pick where weight = (`SR_WRONG_WEIGHT` if the last answer was wrong, else 1) + `SR_RECENCY_WEIGHT` × encounters since the question last appeared.
-- Modeled after Quizlet's system, not traditional Leitner boxes:
-  - Questions answered wrong come back more often.
-  - Questions answered correctly enough times are asked in a harder format (typed instead of multiple choice).
-- Questions are pulled from the chosen question set. For small sets, seeing the same few questions repeatedly is acceptable.
+- Draw from the eligible cards in the chosen question set. Exclude the last card when another eligible card exists. A single eligible card can repeat.
+- Every eligible card has a positive chance of selection. Normalize performance and coverage weights separately, then combine them in one random draw. Performance gets `SR_PERFORMANCE_SHARE` of the probability and coverage gets the rest.
+  - Smoothed miss rate is (misses at the current format + `SR_PRIOR_MISSES`) divided by (attempts at that format + `SR_PRIOR_ATTEMPTS`). Performance weight starts at 1 and adds that miss rate times `SR_MISS_RATE_WEIGHT`, divided by (1 + overall correct streak × `SR_STREAK_DAMPING`). Add `SR_LAST_MISS_BONUS` when the last answer was wrong, even if it moved the card to an easier format.
+  - Coverage weight is `SR_UNSEEN_WEIGHT` for an unseen card. Otherwise it is 1 plus the number of confirmed encounters since the card last appeared divided by the size of the study set. Cap the bonus at `SR_COVERAGE_BONUS_CAP`. Elapsed time and response time do not enter the draw.
+- The draw and the format choice are separate. The draw uses answer history and spacing. The format comes from the card's position in the ordered ladder.
+- Keep special review pools. A review enemy draws from missed cards and multiplies their performance weights by (1 + `SR_REVIEW_RANK_BONUS` / rank), starting ranked positions at 1. Post-loss review draws from cards that still need correct answers. Apply the same no-repeat rule within each eligible pool.
 
 ## Custom Flashcard Sets
 - v1: a single bundled sample set. No custom input yet.
@@ -61,8 +64,10 @@ A question set has an `id`, a `name`, and a list of `questions`. The bundled sam
 - Also track the order of encounters shown to the user.
 - Statistics include each question's progress, so progress carries over between runs. Store it as compactly as possible: one localStorage entry with a version number in its key, holding per question set:
   - Save when an answer is confirmed in a normal dungeon or post-loss review. Both modes share these statistics. Debug runs use separate in-memory statistics.
-  - Progress per question ID: `[shown, wrong, streak, lastSeen]`. `lastSeen` is the encounter number when the question was last asked. The format is not stored: a question is typed when `streak` is at least `CORRECT_TO_TYPED`.
+  - Overall progress per question ID: `[shown, wrong, streak, lastSeen]`. `lastSeen` is the encounter number of the last confirmed answer. The overall streak stays available across format changes.
     - Proposed: encounters are numbered from 1 and counted when the answer is confirmed, so `lastSeen` 0 means never asked.
+  - Scheduling progress per question ID stores the current format ID, its promotion streak, and a sparse table of `[shown, wrong]` counts by format ID. Store IDs so adding a format between two existing ones preserves a card's current format.
+  - On upgrade from existing saves, retain overall progress, the answer log, and the card's current format under the old rule. Keep known progress toward the first promotion. Begin new per-format counts with subsequent confirmed answers because existing history does not identify their formats.
   - Answer log: `[questionId, correct, responseMs]` per encounter, keeping only the last `ANSWER_LOG_MAX` entries, plus a running encounter count.
 - Visualizations:
   - Show a running graph, over the past 50 cards (`STATS_GRAPH_WINDOW`), of the accuracy per card.

@@ -3,8 +3,9 @@
  * (LEARNING.md > Statistics). Everything here is plain JSON-ready data, in the
  * compact tuple shapes the spec gives, so saving (step 7) can store it as is.
  */
-import { ANSWER_LOG_MAX, CORRECT_TO_TYPED, STATS_GRAPH_WINDOW } from '../config.ts';
+import { ANSWER_LOG_MAX, STATS_GRAPH_WINDOW } from '../config.ts';
 import type { Question, QuestionSet } from '../model/question.ts';
+import { ANSWER_FORMAT_ORDER, createFormatProgress, recordFormatAnswer, type AnswerFormat, type FormatProgress } from './formatProgress.ts';
 
 /**
  * [shown, wrong, streak, lastSeen]. `lastSeen` is the encounter number when
@@ -26,20 +27,25 @@ export interface SetStats {
   /** Total confirmed encounters, including ones trimmed from `log`. */
   encounterCount: number;
   progress: Record<string, QuestionProgress>;
+  scheduling: Record<string, FormatProgress>;
   /** Oldest first, at most ANSWER_LOG_MAX entries. */
   log: AnswerLogEntry[];
 }
 
-/** An answer format. Not stored: it is derived from the streak. */
-export type AnswerFormat = 'mc' | 'typed';
-
 export function createSetStats(): SetStats {
-  return { encounterCount: 0, progress: {}, log: [] };
+  return { encounterCount: 0, progress: {}, scheduling: {}, log: [] };
 }
 
 /** Progress for a question, or the never-asked default if it has none yet. */
 export function progressFor(stats: SetStats, questionId: string): QuestionProgress {
-  return stats.progress[questionId] ?? [0, 0, 0, 0];
+  return Object.hasOwn(stats.progress, questionId) ? stats.progress[questionId]! : [0, 0, 0, 0];
+}
+
+/** Looks up the format state, defaulting to the first available format. */
+export function schedulingFor(stats: SetStats, questionId: string): FormatProgress {
+  return Object.hasOwn(stats.scheduling, questionId)
+    ? stats.scheduling[questionId]!
+    : createFormatProgress(ANSWER_FORMAT_ORDER);
 }
 
 /** Ranks missed cards by total misses, then by the fraction of answers missed. */
@@ -69,9 +75,9 @@ export function recentAccuracy(
   });
 }
 
-/** Typed once the question has CORRECT_TO_TYPED correct answers in a row. */
-export function formatFor(progress: QuestionProgress): AnswerFormat {
-  return progress[2] >= CORRECT_TO_TYPED ? 'typed' : 'mc';
+/** Returns the format to use for the next prompt on this card. */
+export function formatFor(stats: SetStats, questionId: string): AnswerFormat {
+  return schedulingFor(stats, questionId).format;
 }
 
 /**
@@ -84,13 +90,20 @@ export function recordEncounter(
   questionId: string,
   correct: boolean,
   responseMs: number,
-  logMax: number = ANSWER_LOG_MAX,
+  { logMax = ANSWER_LOG_MAX, format = formatFor(stats, questionId) }: {
+    logMax?: number;
+    format?: AnswerFormat;
+  } = {},
 ): void {
+  const scheduling = recordFormatAnswer(schedulingFor(stats, questionId), format, correct, ANSWER_FORMAT_ORDER);
   stats.encounterCount += 1;
   const [shown, wrong, streak] = progressFor(stats, questionId);
-  stats.progress[questionId] = correct
+  const progress: QuestionProgress = correct
     ? [shown + 1, wrong, streak + 1, stats.encounterCount]
     : [shown + 1, wrong + 1, 0, stats.encounterCount];
+  // Use own properties even if a future custom set uses an ID like "__proto__".
+  Object.defineProperty(stats.progress, questionId, { value: progress, writable: true, enumerable: true, configurable: true });
+  Object.defineProperty(stats.scheduling, questionId, { value: scheduling, writable: true, enumerable: true, configurable: true });
   stats.log.push([questionId, correct, responseMs]);
   if (stats.log.length > logMax) {
     stats.log.splice(0, stats.log.length - logMax);

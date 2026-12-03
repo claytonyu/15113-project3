@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ANSWER_LOG_MAX, CORRECT_TO_TYPED, STATS_GRAPH_WINDOW } from '../../src/config.ts';
+import { ANSWER_LOG_MAX, CORRECT_TO_ADVANCE, STATS_GRAPH_WINDOW } from '../../src/config.ts';
 import { createSetStats, formatFor, progressFor, recentAccuracy, recordEncounter } from '../../src/learning/stats.ts';
 
 test('new stats are empty and unseen questions get the default progress', () => {
   const stats = createSetStats();
-  assert.deepEqual(stats, { encounterCount: 0, progress: {}, log: [] });
+  assert.deepEqual(stats, { encounterCount: 0, progress: {}, scheduling: {}, log: [] });
   assert.deepEqual(progressFor(stats, 'missing'), [0, 0, 0, 0]);
-  assert.equal(formatFor(progressFor(stats, 'missing')), 'mc');
+  assert.equal(formatFor(stats, 'missing'), 'mc');
 });
 
 test('a correct answer bumps shown and streak and sets lastSeen', () => {
@@ -29,21 +29,23 @@ test('a wrong answer bumps wrong and resets the streak', () => {
   assert.equal(stats.encounterCount, 4);
 });
 
-test('format is typed after CORRECT_TO_TYPED correct answers in a row', () => {
+test('a typed miss demotes the card without adding a miss to its multiple-choice history', () => {
   const stats = createSetStats();
-  for (let i = 0; i < CORRECT_TO_TYPED; i++) {
-    assert.equal(formatFor(progressFor(stats, 'a')), 'mc');
+  for (let i = 0; i < CORRECT_TO_ADVANCE; i++) {
+    assert.equal(formatFor(stats, 'a'), 'mc');
     recordEncounter(stats, 'a', true, 0);
   }
-  assert.equal(formatFor(progressFor(stats, 'a')), 'typed');
+  assert.equal(formatFor(stats, 'a'), 'typed');
   recordEncounter(stats, 'a', false, 0);
-  assert.equal(formatFor(progressFor(stats, 'a')), 'mc');
+  assert.equal(formatFor(stats, 'a'), 'mc');
+  assert.deepEqual(stats.scheduling.a?.counts, { mc: [CORRECT_TO_ADVANCE, 0], typed: [1, 1] });
+  assert.deepEqual(stats.progress.a?.slice(0, 3), [CORRECT_TO_ADVANCE + 1, 1, 0]);
 });
 
 test('the log keeps only the newest entries but the count keeps going', () => {
   const stats = createSetStats();
   for (let i = 0; i < 5; i++) {
-    recordEncounter(stats, `q${i}`, i % 2 === 0, i, 3);
+    recordEncounter(stats, `q${i}`, i % 2 === 0, i, { logMax: 3 });
   }
   assert.equal(stats.encounterCount, 5);
   assert.deepEqual(stats.log, [

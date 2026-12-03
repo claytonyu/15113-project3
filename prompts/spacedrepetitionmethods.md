@@ -13,3 +13,13 @@ How could Half-life regression (Duolingo-style) be implemented in my project?
 ---
 
 I also want to revert from a harder question type to an easier one (same question content) if the question was answered wrong, and automatic boost to harder question type after a certain number of correct answers. Does this system work for that?
+
+---
+
+I want to now do an important part: the question choice mechanism for spaced repetition. Here are my criteria:
+
+- Grading of questions is binary.
+- Questions that the player gets wrong more should appear somewhat frequently, and the better the player does, the less frequent it needs to appear.
+- Read LEARNING.md for its criteria.
+
+What ideas do you have for this? Generate many, and search the web.
