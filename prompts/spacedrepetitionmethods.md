@@ -23,3 +23,7 @@ I want to now do an important part: the question choice mechanism for spaced rep
 - Read LEARNING.md for its criteria.
 
 What ideas do you have for this? Generate many, and search the web.
+
+---
+
+I like this plan. However, it should be weighted and probabilistic, not completely determinstic. Also, you should also consider that typed questions are more difficult than MC questions. Support different levels of difficulty, where the only measure of difficulty is a total ordering (it could go like MCQ, typed, and genAI graded). What now?
