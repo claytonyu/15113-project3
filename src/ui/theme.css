@@ -1,0 +1,18 @@
+/* Shared palette and type for the game and its design preview. */
+:root {
+  color-scheme: dark;
+  --bg: #191814;
+  --surface: #25231e;
+  --raised: #332c24;
+  --field: #171516;
+  --line: #80694b;
+  --line-soft: #514537;
+  --ink: #fff2da;
+  --muted: #d5c1a2;
+  --gold: #d4af79;
+  --leaf: #b9c6a4;
+  --rust: #d68e7c;
+  --display: Georgia, serif;
+  --body: system-ui, sans-serif;
+  --label: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
