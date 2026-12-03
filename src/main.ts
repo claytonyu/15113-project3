@@ -1,12 +1,14 @@
 /**
  * Browser entry point for the dungeon screens and local persistence.
  * Gameplay and learning rules live in src/gameplay and src/learning.
- * Questions open over the map with the reusable src/ui/questionView.ts.
+ * Questions use the reusable question view alongside the playfield.
  */
 import { DOUBLE_DOWN_KEY, MIN_TAP_TARGET_PX, POWERUP_DEFINITIONS, XP_PER_LEVEL } from './config.ts';
 import { SAMPLE_SET } from './data/sampleSet.ts';
 import { keyToDirection, tapToDirection } from './gameplay/input.ts';
-import { Run, type AnswerOutcome, type FloorOffset, type RunMode } from './gameplay/run.ts';
+import { countMainEnemiesLeft } from './gameplay/movement.ts';
+import type { Player } from './gameplay/player.ts';
+import { Run, type AnswerOutcome, type FloorOffset, type Interaction, type RunMode } from './gameplay/run.ts';
 import type { RunCheckpoint } from './gameplay/runCheckpoint.ts';
 import type { ReviewRun } from './learning/reviewRun.ts';
 import type { SetStats } from './learning/stats.ts';
@@ -17,7 +19,8 @@ import { MapView } from './ui/mapView.ts';
 import { askQuestion } from './ui/questionView.ts';
 import { renderStats } from './ui/statsView.ts';
 import { paint } from './ui/skin/assets.ts';
-import { GameCues, outcomeCue } from './ui/skin/cues.ts';
+import { challengeCue, GameCues, outcomeCue } from './ui/skin/cues.ts';
+import { combatImpacts, healthPopup } from './ui/skin/impacts.ts';
 
 /** Looks up an element from index.html, failing loudly if the page and code disagree. */
 function getElement<T extends HTMLElement = HTMLElement>(id: string): T {
@@ -59,6 +62,10 @@ const message = getElement('message');
 const overlay = getElement('question-overlay');
 const questionPrompt = getElement('question-prompt');
 const questionContext = getElement('question-context');
+const encounterHealth = getElement('encounter-health');
+const encounterFeedback = getElement('encounter-feedback');
+const floorGoal = getElement('floor-goal');
+const movementHint = getElement('movement-hint');
 const soundButtons = [getElement<HTMLButtonElement>('title-sound'), getElement<HTMLButtonElement>('run-sound')];
 const cues = new GameCues();
 const storage = openStorage();
@@ -69,6 +76,10 @@ let activeReview: ReviewRun | null = null;
 let cancelReviewView: (() => void) | null = null;
 let stats: SetStats | undefined;
 let hasCheckpoint = false;
+let presentingOutcome = false;
+const facedChallenges = new WeakSet<object>();
+const HINT_KEY = 'dungeon-flashcards.first-encounter';
+let firstEncounterComplete = readHint();
 
 const view = new MapView(getElement('map'), (tile) => {
   const active = movableRun();
@@ -100,7 +111,26 @@ function makePowerupButton(onClick: () => void): HTMLButtonElement {
 
 /** The run, if the player may move now: it is still going and no question is open. */
 function movableRun(): Run | null {
-  return run && run.status === 'playing' && !run.pending ? run : null;
+  return run && run.status === 'playing' && !run.pending && !presentingOutcome ? run : null;
+}
+
+/** Remembers the introduction across visits when local storage is available. */
+function readHint(): boolean {
+  try {
+    return localStorage.getItem(HINT_KEY) === 'complete';
+  } catch {
+    return false;
+  }
+}
+
+/** Keeps the movement hint up until the first real fight has finished. */
+function finishHint(active: Run): void {
+  if (firstEncounterComplete || active.debug) return;
+  firstEncounterComplete = true;
+  movementHint.hidden = true;
+  try {
+    localStorage.setItem(HINT_KEY, 'complete');
+  } catch { /* The hint stays hidden for this visit. */ }
 }
 
 /** Switches between the game's screens. */
@@ -186,9 +216,10 @@ function openRun(mode: RunMode, checkpoint?: RunCheckpoint): void {
   });
   nextFightQuestion.hidden = true;
   overlay.hidden = true;
+  movementHint.hidden = firstEncounterComplete;
   message.textContent = checkpoint
     ? `Resumed at the entrance to floor ${checkpoint.floorNumber}.`
-    : 'Defeat the enemies marked with solid red diamonds to unlock the exit.';
+    : '';
   showScreen(dungeonScreen);
   refresh(run);
   dungeonScreen.focus({ preventScroll: true });
@@ -210,12 +241,32 @@ function step(active: Run, direction: Direction): void {
   } else if (result.type === 'exit') {
     message.textContent = 'The exit. Answer to leave the floor.';
   } else if (result.type === 'moved') {
+    cues.step();
     message.textContent = '';
   }
   refresh(active);
   if (active.pending) {
+    encounterFeedback.textContent = '';
+    playChallengeStart(active.pending);
     ask(active);
   }
+}
+
+/** Plays the approach sound once per target within the current run. */
+function playChallengeStart(interaction: Interaction): void {
+  if (interaction.kind === 'exit') return;
+  const target = interaction.kind === 'fight' ? interaction.target
+    : interaction.kind === 'door' ? interaction.door : interaction.chest;
+  if (facedChallenges.has(target)) return;
+  facedChallenges.add(target);
+  const cue = challengeCue(interaction.kind);
+  if (cue) cues.emit(cue);
+}
+
+/** Updates the opponent's remaining hits beside the card. */
+function showEnemyHealth(hits: number, maxHits: number): void {
+  encounterHealth.hidden = false;
+  encounterHealth.textContent = `Enemy health ${hits} / ${maxHits}`;
 }
 
 /** Asks one question for the pending interaction, then keeps asking while a fight goes on. */
@@ -226,10 +277,13 @@ function ask(active: Run): void {
   questionContext.textContent = interaction?.kind === 'fight'
     ? interaction.target.role === 'review' ? 'Review wisp' : interaction.target.enemy.name
     : interaction?.kind === 'door' ? 'Locked door' : interaction?.kind === 'chest' ? 'Chest' : 'Floor exit';
+  if (interaction?.kind === 'fight') showEnemyHealth(interaction.target.enemy.hitsRemaining, interaction.target.enemy.hits);
+  else encounterHealth.hidden = true;
+  view.focusEncounter(interaction?.kind === 'fight' ? interaction.target.position : undefined);
   cancelQuestionView = askQuestion(
     questionPrompt,
     active.session,
-    (final) => showAnswerOutcome(active, active.answer(final.correct)),
+    (final) => resolveAnswer(active, final.correct),
     () => {
       const pool = active.reviewEnemyQuestions;
       return active.session.next(pool, pool !== undefined);
@@ -246,43 +300,96 @@ function closeQuestion(): void {
   cancelQuestionView?.();
   cancelQuestionView = null;
   questionPrompt.replaceChildren();
+  encounterFeedback.textContent = '';
   overlay.hidden = true;
+  view.focusEncounter();
 }
 
-/** Shows the result of a confirmed or simulated answer. */
-function showAnswerOutcome(active: Run, outcome: AnswerOutcome): void {
-  message.textContent = describeOutcome(outcome, active.player);
+/** Resolves an answer once, then presents its recorded consequences. */
+function resolveAnswer(active: Run, correct: boolean, simulate = false): void {
+  if (presentingOutcome) return;
+  const previousHp = active.player.hp;
+  const outcome = simulate ? active.debugAnswer(correct) : active.answer(correct);
+  if (outcome) void showAnswerOutcome(active, outcome, previousHp);
+}
+
+const TERMINAL_IMPACT_HOLD_MS = 460;
+
+/** Leaves the current sprites on the map until all strikes have reached their targets. */
+async function showAnswerOutcome(active: Run, outcome: AnswerOutcome, previousHp: number): Promise<void> {
+  cancelQuestionView?.();
+  cancelQuestionView = null;
+  questionPrompt.replaceChildren();
+  if (outcome.kind === 'fight') {
+    setPresenting(active, true);
+    encounterFeedback.textContent = outcome.combat.correct ? 'You attack.' : 'The enemy attacks.';
+    await animateFight(active, outcome, previousHp);
+    if (outcome.combat.enemyDefeated || outcome.combat.playerDefeated) finishHint(active);
+  } else {
+    const key = outcomeCue(outcome);
+    if (key) cues.emit(key);
+  }
+
+  const result = describeOutcome(outcome, active.player, previousHp);
+  const continuingFight = active.pending?.kind === 'fight';
+  message.textContent = continuingFight ? '' : result;
   refresh(active);
-  showOutcomeCue(active, outcome);
+  if (outcome.kind === 'fight' && outcome.combat.enemyDefeated) view.defeatSprite(outcome.target);
+  const healing = active.player.hp - previousHp;
+  if (healing > 0) view.popupAt(active.floor.player, healthPopup(healing));
+  if (active.status !== 'playing' && (outcome.kind === 'fight' || healing > 0)) {
+    if (!presentingOutcome) setPresenting(active, true);
+    await new Promise((done) => setTimeout(done, TERMINAL_IMPACT_HOLD_MS));
+  }
+  if (presentingOutcome) setPresenting(active, false);
   if (active.status !== 'playing') {
     showSummary(active);
-    return;
-  }
-  closeQuestion();
-  if (active.pending?.kind === 'fight' && active.player.inventory.length > 0) {
-    nextFightQuestion.hidden = false;
-    nextFightQuestion.focus();
-  } else if (active.pending) {
-    ask(active);
+  } else if (!continuingFight) {
+    closeQuestion();
+  } else {
+    encounterFeedback.textContent = result;
+    if (active.player.inventory.length > 0) {
+      nextFightQuestion.hidden = false;
+      nextFightQuestion.focus();
+    } else {
+      ask(active);
+    }
   }
 }
 
-/** Plays one cue and targets the actor or door visible after the map refresh. */
-function showOutcomeCue(active: Run, outcome: AnswerOutcome): void {
-  const key = outcomeCue(outcome);
-  if (!key) return;
-  if (outcome.kind === 'fight') {
-    const sprite = outcome.combat.enemyDefeated ? view.defeatSprite(outcome.target)
-      : view.spriteAt(key === 'hit' ? outcome.target.position : active.floor.player);
-    cues.show(key, sprite);
-  } else {
-    cues.show(key);
+/** Shows each recorded strike at contact and updates the visible health at that moment. */
+async function animateFight(active: Run, outcome: Extract<AnswerOutcome, { kind: 'fight' }>, previousHp: number): Promise<void> {
+  const { combat, target } = outcome;
+  const { player } = active.floor;
+  const from = combat.correct ? player : target.position;
+  const to = combat.correct ? target.position : player;
+  const impacts = combatImpacts(combat, previousHp);
+  let remaining = target.enemy.hitsRemaining + combat.strikeDamage.reduce((total, damage) => total + damage, 0);
+  for (const impact of impacts) {
+    await view.attack(from, to, () => {
+      cues.emit(impact.sound);
+      view.popupAt(to, impact.popup);
+      if (combat.correct) {
+        remaining -= impact.damage;
+        showEnemyHealth(remaining, target.enemy.hits);
+      } else {
+        refreshHealth(active.player);
+      }
+    });
   }
+}
+
+/** Prevents input from replacing the map or question while damage is being shown. */
+function setPresenting(active: Run, presenting: boolean): void {
+  presentingOutcome = presenting;
+  pauseButton.disabled = endButton.disabled = nextFightQuestion.disabled = presenting;
+  refreshPowerups(active);
+  refreshDebugControls(active);
 }
 
 /** Enters the adjacent floor and reopens any interaction waiting there. */
 function debugMoveFloor(direction: FloorOffset): void {
-  if (!run?.debugMoveFloor(direction)) return;
+  if (presentingOutcome || !run?.debugMoveFloor(direction)) return;
   closeQuestion();
   message.textContent = `Entered floor ${run.floorNumber}.`;
   refresh(run);
@@ -292,17 +399,21 @@ function debugMoveFloor(direction: FloorOffset): void {
 /** Applies one simulated answer to the current question. */
 function simulateAnswer(correct: boolean): void {
   if (!run) return;
-  const outcome = run.debugAnswer(correct);
-  if (outcome) showAnswerOutcome(run, outcome);
+  resolveAnswer(run, correct, true);
+}
+
+/** Updates the player's health readout at the same time as the impact popup. */
+function refreshHealth(player: Player): void {
+  getElement('hud-hp').textContent = `HP ${formatHp(player.hp)} / ${formatHp(player.maxHp)}`;
+  const health = getElement<HTMLProgressElement>('hud-health');
+  health.max = player.maxHp;
+  health.value = player.hp;
 }
 
 /** Redraws the HUD and the map. */
 function refresh(active: Run): void {
   const { player } = active;
-  getElement('hud-hp').textContent = `HP ${formatHp(player.hp)} / ${formatHp(player.maxHp)}`;
-  const health = getElement<HTMLProgressElement>('hud-health');
-  health.max = player.maxHp;
-  health.value = player.hp;
+  refreshHealth(player);
   getElement('hud-level').textContent = `Level ${player.level}`;
   getElement('hud-xp').textContent = `XP ${player.xp % XP_PER_LEVEL} / ${XP_PER_LEVEL}`;
   const experience = getElement<HTMLProgressElement>('hud-experience');
@@ -314,6 +425,10 @@ function refresh(active: Run): void {
   const streak = getElement('hud-streak');
   streak.textContent = `Streak ${player.streak}${player.shieldActive ? ' · Shield' : ''}`;
   streak.classList.toggle('shield-ready', player.shieldActive);
+  const required = countMainEnemiesLeft(active.floor);
+  const objective = required === 0 ? 'Exit unlocked' : `${required} required ${required === 1 ? 'enemy' : 'enemies'} left`;
+  if (floorGoal.textContent !== objective) floorGoal.textContent = objective;
+  floorGoal.classList.toggle('exit-ready', required === 0);
   pauseButton.hidden = active.debug || !hasCheckpoint;
   refreshDebugControls(active);
   refreshPowerups(active);
@@ -327,8 +442,8 @@ function refreshDebugControls(active: Run): void {
   if (!active.debug) return;
   const upBlock = active.debugFloorBlock(-1);
   const downBlock = active.debugFloorBlock(1);
-  floorUp.disabled = upBlock !== null;
-  floorDown.disabled = downBlock !== null;
+  floorUp.disabled = presentingOutcome || upBlock !== null;
+  floorDown.disabled = presentingOutcome || downBlock !== null;
   const reason = [upBlock, downBlock].filter(Boolean).join(' ');
   if (floorLimit.textContent !== reason) floorLimit.textContent = reason;
   floorLimit.hidden = reason === '';
@@ -347,23 +462,25 @@ function refreshPowerups(active: Run): void {
   doubleDownButton.setAttribute('aria-pressed', String(player.doubleDownArmed));
   doubleDownButton.title = `Toggle double-down (${DOUBLE_DOWN_KEY.toUpperCase()})`;
   potionButton.textContent = `${potion.name} ×${potionCount}`;
-  doubleDownButton.disabled = potionButton.disabled = session.current !== null;
+  doubleDownButton.disabled = potionButton.disabled = presentingOutcome || session.current !== null;
 }
 
 /** Toggles double-down with the map control or keyboard shortcut. */
 function toggleDoubleDown(): void {
-  if (!run || run.toggleDoubleDown() === null) return;
+  if (!run || presentingOutcome || run.toggleDoubleDown() === null) return;
   refreshPowerups(run);
 }
 
 /** Spends a potion, if available, and reports HP restored. */
 function usePotion(): void {
-  if (!run) return;
+  if (!run || presentingOutcome) return;
   const healed = run.useHealingPotion();
   if (healed === null) return;
-  message.textContent = `Healing potion restored ${formatHp(healed)} HP.`;
+  const status = run.pending?.kind === 'fight' ? encounterFeedback : message;
+  status.textContent = `Healing potion restored ${formatHp(healed)} HP.`;
   refresh(run);
-  cues.show('recover', view.spriteAt(run.floor.player));
+  view.popupAt(run.floor.player, healthPopup(healed));
+  cues.showHealing(view.spriteAt(run.floor.player));
 }
 
 /** Closes the question overlay and reports the run's result and statistics. */
@@ -455,7 +572,7 @@ getElement('open-stats').addEventListener('click', () => {
 });
 getElement('leave-stats').addEventListener('click', showTitle);
 pauseButton.addEventListener('click', () => {
-  if (!run || run.debug || !hasCheckpoint || run.status !== 'playing') return;
+  if (!run || presentingOutcome || run.debug || !hasCheckpoint || run.status !== 'playing') return;
   if (!window.confirm('Pause this run? You’ll resume from the entrance to this floor.')) return;
   closeQuestion();
   run.session.cancel();
@@ -466,7 +583,7 @@ floorDown.addEventListener('click', () => debugMoveFloor(1));
 getElement('simulate-correct').addEventListener('click', () => simulateAnswer(true));
 getElement('simulate-wrong').addEventListener('click', () => simulateAnswer(false));
 nextFightQuestion.addEventListener('click', () => {
-  if (run?.pending && !run.session.current) ask(run);
+  if (run?.pending && !presentingOutcome && !run.session.current) ask(run);
 });
 startReviewButton.addEventListener('click', () => {
   activeReview = run?.startReview() ?? null;
@@ -485,7 +602,7 @@ leaveReviewButton.addEventListener('click', () => {
 getElement('review-simulate-correct').addEventListener('click', () => simulateReviewAnswer(true));
 getElement('review-simulate-wrong').addEventListener('click', () => simulateReviewAnswer(false));
 endButton.addEventListener('click', () => {
-  if (run?.status !== 'playing') return;
+  if (run?.status !== 'playing' || presentingOutcome) return;
   run.end();
   message.textContent = '';
   showSummary(run);

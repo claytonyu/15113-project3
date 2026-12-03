@@ -1,0 +1,31 @@
+/* Shared signed health and combat status badges for a stationary tile anchor. */
+.health-popup {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 5%;
+  pointer-events: none;
+  padding: 0.12rem 0.38rem;
+  background: #1b1511;
+  color: var(--ink);
+  border: 1px solid currentColor;
+  box-shadow: 0 2px 5px #000b;
+  font: 800 1.2rem/1.1 var(--label);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  animation: float-popup 920ms ease-out both;
+}
+.health-popup + .health-popup { margin-inline-start: 1.05rem; }
+.health-popup--damage { color: #ff9d8e; }
+.health-popup--heal { color: #c4e9a4; }
+.health-popup--neutral { color: #f1d5aa; font-size: 0.9rem; }
+
+@keyframes float-popup {
+  0% { transform: translate(-50%, 0); }
+  30%, 76% { transform: translate(-50%, -75%); }
+  100% { transform: translate(-50%, -105%); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .health-popup { transform: translate(-50%, -35%); animation-name: hold-popup; }
+}
+@keyframes hold-popup { to { visibility: hidden; } }

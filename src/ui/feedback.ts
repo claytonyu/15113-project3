@@ -11,10 +11,10 @@ export function formatHp(hp: number): string {
 }
 
 /** One sentence or two about what an answer did. `player` is read after the answer. */
-export function describeOutcome(outcome: AnswerOutcome, player: Player): string {
+export function describeOutcome(outcome: AnswerOutcome, player: Player, previousHp = Infinity): string {
   const parts: string[] = [];
   if (outcome.kind === 'fight') {
-    parts.push(describeFight(outcome));
+    parts.push(describeFight(outcome, previousHp));
     if (outcome.healed > 0) parts.push(`+${formatHp(outcome.healed)} HP.`);
     if (outcome.rewards.length > 0) parts.push(`Loot: ${outcome.rewards.map(({ name }) => name).join(', ')}.`);
     if (outcome.combat.levelsGained > 0) {
@@ -43,7 +43,7 @@ export function exitLockedText(mainEnemiesLeft: number): string {
   return `The exit is locked. Defeat ${enemies} first.`;
 }
 
-function describeFight(outcome: Extract<AnswerOutcome, { kind: 'fight' }>): string {
+function describeFight(outcome: Extract<AnswerOutcome, { kind: 'fight' }>, previousHp: number): string {
   const { combat, target } = outcome;
   const name = target.role === 'review' ? 'Review wisp' : target.enemy.name;
   const prefix = combat.doubleDown ? 'Double-down. ' : '';
@@ -59,16 +59,17 @@ function describeFight(outcome: Extract<AnswerOutcome, { kind: 'fight' }>): stri
   if (combat.dodged) {
     return `${prefix}Wrong, but you dodged the hit.`;
   }
-  const lost = `${prefix}Wrong. ${name} hits you for ${formatHp(combat.hpLost)} HP.`;
+  const lost = `${prefix}Wrong. ${name} hits you for ${formatHp(Math.min(previousHp, combat.hpLost))} HP.`;
   return combat.playerDefeated ? `${lost} You were defeated.` : lost;
 }
 
 /** Shows each independent roll when double-down is used. */
 function describeWeaponRoll(combat: Extract<AnswerOutcome, { kind: 'fight' }>['combat']): string {
-  if (combat.doubleDown) return `Weapon rolls: ${combat.rolls.join(', ')}. ${combat.damageDealt} damage.`;
+  const applied = combat.strikeDamage.reduce((sum, damage) => sum + damage, 0);
+  if (combat.doubleDown) return `Weapon rolls: ${combat.rolls.join(', ')}. ${applied} damage.`;
   if (combat.roll === 'miss') return 'Correct, but your weapon missed.';
-  if (combat.roll === 'double') return `Double hit! ${combat.damageDealt} damage.`;
-  return `Hit! ${combat.damageDealt} damage.`;
+  if (combat.roll === 'double') return `Double hit! ${applied} damage.`;
+  return `Hit! ${applied} damage.`;
 }
 
 function levelUpText(player: Player): string {

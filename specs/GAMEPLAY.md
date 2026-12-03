@@ -122,9 +122,11 @@ Enemies, weapons, and armor are organized through shared definitions. Game logic
 
 ## UI and Game Feel
 - Theme: subdued pixel art, with warm stone on the main floors and cooler stone on boss floors. Main, optional, and review enemies have distinct markers.
-- Screens (title, set manager, dungeon, card prompt, run summary):
-  - Proposed: questions open over the map. A message line under the HUD describes each bump and answer.
+- First visit: show keyboard or touch movement instructions and explain that bumping an enemy opens a question. Keep the hint visible until the player beats an enemy or loses their first fight. Solid diamonds identify required enemies.
+- Questions open beside the map on wide screens and below it on narrow screens. During a fight, keep the opponent's remaining health and the previous result beside the question. If the player can use a powerup, put **Next question** in that same panel. A message line below the HUD covers exploration and the outcome of completed encounters.
 - HUD contents:
-  - Proposed: HP / max HP (with halves), level, XP toward the next level, floor number (with a total for sprints and a mark on boss floors), and streak (marked when the shield is active).
-- Feedback and animation: after confirmation, a hit recoils the enemy, a block or dodge pulses the player, and damage recoils the player. Defeated enemies fade from the map. Use text for every result and honor the browser's reduced-motion preference.
-- Sound: brief effects for combat, unlocking, descending, and healing. The sound toggle is shared between the title and dungeon and remembered locally.
+  - HP / max HP (with halves), level, XP toward the next level, floor number (with a total for sprints and a mark on boss floors), and streak (marked when the shield is active).
+  - Always show how many required enemies are left, switching to **Exit unlocked** once the floor is clear. Label a locked exit on the map so it can be identified without relying on color or brightness.
+- After the player confirms a combat answer, the attacker lunges toward their target and returns to their tile. The player attacks on a correct answer, including weapon misses and every double-down roll. On a wrong answer the enemy attacks, including when armor or the streak shield prevents damage. Health shown in the UI changes at contact; the game still resolves and saves the confirmed answer once.
+- Show a high-contrast popup on the target at contact with the signed damage applied (for example `−1` or `−2`). Show **Miss**, **Blocked**, or **Dodged** when appropriate. Reuse signed popups for health restored by potions, rewards, or level-ups. Use the actual change after clamping at zero or maximum health. Leave a text description, and honor reduced motion by removing the lunge and keeping a stationary popup.
+- Sound: play quiet footsteps on successful movement and distinct sounds the first time the player faces each enemy, door, or chest in a run. The sounds play at the start of the encounter, with separate cues for combat impacts, unlocking, descending, and healing. The title and dungeon share one saved mute toggle.

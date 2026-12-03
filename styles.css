@@ -52,7 +52,7 @@ body:has(#title-screen:not([hidden])) {
 }
 .mode-buttons { justify-content: center; }
 
-.menu button, #hud button {
+.menu button, #hud button, #next-fight-question {
   min-height: var(--min-tap, 64px);
   padding: 0.5rem 1rem;
   border: 1px solid var(--line);
@@ -61,8 +61,8 @@ body:has(#title-screen:not([hidden])) {
   cursor: pointer;
 }
 
-.menu button:hover, #hud button:not(:disabled):hover { background: var(--raised); }
-.menu button#start-sprint, #hud button#next-fight-question {
+.menu button:hover, #hud button:not(:disabled):hover, #next-fight-question:hover { background: var(--raised); }
+.menu button#start-sprint, #next-fight-question {
   background: #503b29;
   border-color: var(--gold);
 }
@@ -125,12 +125,28 @@ progress::-moz-progress-bar { background: var(--gold); }
 #hud-health::-webkit-progress-value { background: var(--rust); }
 #hud-health::-moz-progress-bar { background: var(--rust); }
 #hud-streak.shield-ready { color: var(--leaf); }
+#floor-goal {
+  padding: 0.15rem 0.45rem;
+  border: 1px solid var(--line);
+  color: var(--gold);
+  white-space: nowrap;
+}
+#floor-goal::before {
+  display: inline-block;
+  content: '';
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-inline: 0.08rem 0.45rem;
+  background: var(--rust);
+  transform: rotate(45deg);
+}
+#floor-goal.exit-ready { color: var(--leaf); }
+#floor-goal.exit-ready::before { background: var(--leaf); border-radius: 50%; }
 #hud button { padding: 0.25rem 0.7rem; font-size: 0.9rem; }
 #hud button:disabled { cursor: default; opacity: 0.6; }
 #debug-floor-limit { color: var(--muted); font-size: 0.84rem; }
 
 #message {
-  min-height: 2.1rem;
   margin: 0;
   padding: 0.38rem clamp(0.5rem, 2vw, 1rem);
   color: var(--muted);
@@ -138,10 +154,22 @@ progress::-moz-progress-bar { background: var(--gold); }
   line-height: 1.35;
   font-size: 0.9rem;
 }
+#message:empty { padding: 0; }
+
+#movement-hint {
+  margin: 0;
+  padding: 0.35rem clamp(0.5rem, 2vw, 1rem);
+  border-bottom: 1px solid var(--line-soft);
+  color: var(--muted);
+  background: var(--surface);
+  font-size: 0.85rem;
+}
+@media (pointer: fine) { #movement-hint span:nth-child(2) { display: none; } }
+@media (pointer: coarse) { #movement-hint span:first-child { display: none; } }
 
 #run-save-status { margin: 0; padding: 0.4rem 1rem; color: var(--rust); }
 
-/* The question sits over the right edge on large screens, below the map on phones. */
+/* The prompt leaves a dedicated playfield so combat can be seen while answering. */
 #map-area {
   position: relative;
   display: flex;
@@ -150,19 +178,17 @@ progress::-moz-progress-bar { background: var(--gold); }
   min-height: 0;
 }
 #map { flex: 1 1 0; min-height: 0; }
+#map-area:has(#question-overlay:not([hidden])) { flex-direction: row; }
 
 #question-overlay {
-  position: absolute;
-  inset: 1rem 1rem auto auto;
-  width: min(24rem, 40%);
-  max-height: calc(100% - 2rem);
+  flex: 0 0 min(25rem, 42%);
+  min-width: 0;
   overflow: auto;
   overscroll-behavior: contain;
   padding: 1.1rem;
   border: 1px solid var(--line);
   border-top: 3px solid var(--gold);
   background: var(--surface);
-  box-shadow: 0 0.65rem 2rem #0008;
 }
 
 #question-context {
@@ -172,17 +198,29 @@ progress::-moz-progress-bar { background: var(--gold); }
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
+#encounter-health, #encounter-feedback {
+  margin: 0 0 0.5rem;
+  color: var(--muted);
+  line-height: 1.35;
+}
+#encounter-health { font: 0.8rem var(--label); }
+#encounter-feedback:not(:empty) {
+  padding: 0.55rem 0.65rem;
+  border-left: 2px solid var(--gold);
+  background: var(--field);
+}
+#encounter-feedback:empty { margin: 0; }
+#next-fight-question { width: 100%; }
 
 @media (max-width: 48rem), (max-height: 38rem) {
-  #map { min-height: 5rem; }
+  #map { min-height: calc(var(--min-tap) * 2); }
   #map-area { overflow: auto; }
+  #map-area:has(#question-overlay:not([hidden])) { flex-direction: column; }
   #question-overlay {
-    position: static;
-    width: auto;
-    flex: 0 1 auto;
+    flex: 0 1 55%;
+    min-height: min(9rem, 100%);
     max-height: 68%;
     padding: 0.65rem 0.8rem;
-    box-shadow: none;
   }
   #hud { gap: 0.3rem 0.5rem; }
   #hud button { min-height: 44px; }

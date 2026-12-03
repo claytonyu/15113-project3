@@ -1,5 +1,6 @@
 /* Theme and layout for the standalone Ember Gate preview. */
 @import '../ui/theme.css';
+@import '../ui/skin/impacts.css';
 
 :root {
   --tap: 44px;
@@ -136,6 +137,7 @@ progress::-moz-progress-bar { background: var(--gold); }
   background: radial-gradient(circle, #ed9e4c2d, transparent 66%);
 }
 .actor, .gate { z-index: 2; }
+.actor.lunging { z-index: 3; }
 .actor::before {
   content: '';
   position: absolute;

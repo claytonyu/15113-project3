@@ -20,6 +20,8 @@ export interface CombatResult {
   /** The first weapon roll on a correct answer; null on a wrong answer. */
   roll: WeaponRoll | null;
   rolls: WeaponRoll[];
+  /** Actual hits removed by each roll, capped by the enemy's remaining health. */
+  strikeDamage: number[];
   doubleDown: boolean;
   /** Hits the roll dealt, before stopping at the enemy's remaining hits. */
   damageDealt: number;
@@ -76,6 +78,7 @@ export function resolveAnswer(
     correct,
     roll: null,
     rolls: [],
+    strikeDamage: [],
     doubleDown,
     damageDealt: 0,
     hpLost: 0,
@@ -93,9 +96,11 @@ export function resolveAnswer(
       const { roll, damage } = rollWeapon(player.weapon, rng);
       result.rolls.push(roll);
       result.damageDealt += damage;
+      const applied = Math.min(enemy.hitsRemaining, damage);
+      result.strikeDamage.push(applied);
+      enemy.hitsRemaining -= applied;
     }
     result.roll = result.rolls[0] ?? null;
-    enemy.hitsRemaining = Math.max(0, enemy.hitsRemaining - result.damageDealt);
   } else {
     // The shield is checked before armor, so a shielded hit makes no dodge roll.
     if (player.shieldActive) {

@@ -36,9 +36,9 @@
           <span class="meter-stack"><span><span id="hud-level"></span> · <span id="hud-xp"></span></span><progress id="hud-experience" aria-label="Experience toward next level"></progress></span>
           <span id="hud-floor"></span>
           <span id="hud-streak"></span>
+          <span id="floor-goal" role="status"></span>
         </div>
         <div class="run-actions">
-          <button type="button" id="next-fight-question" hidden>Next question</button>
           <button type="button" id="run-sound" aria-label="Game sound" aria-pressed="true">Sound on</button>
           <button type="button" id="pause-run" hidden>Pause run</button>
           <button type="button" id="end-run">End run</button>
@@ -53,13 +53,17 @@
           <button type="button" id="simulate-wrong">Simulate wrong</button>
         </div>
       </header>
+      <p id="movement-hint" hidden><span>Use WASD or arrow keys to move. </span><span>Tap a tile to take one step toward it. </span>Bump an enemy to answer. Solid diamonds mark required enemies.</p>
       <p id="message" role="status" aria-live="polite"></p>
       <p id="run-save-status" role="status" hidden></p>
       <div id="map-area">
         <div id="map"></div>
         <section id="question-overlay" aria-label="Dungeon question" hidden>
           <p id="question-context"></p>
+          <p id="encounter-health" hidden></p>
+          <p id="encounter-feedback" role="status"></p>
           <div id="question-prompt"></div>
+          <button type="button" id="next-fight-question" hidden>Next question</button>
         </section>
       </div>
     </section>

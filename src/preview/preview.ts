@@ -4,7 +4,8 @@ import { Run } from '../gameplay/run.ts';
 import { describeOutcome, formatHp } from '../ui/feedback.ts';
 import { askQuestion } from '../ui/questionView.ts';
 import { paint, sound, type SoundKey } from '../ui/skin/assets.ts';
-import { combatCue, GameCues } from '../ui/skin/cues.ts';
+import { GameCues } from '../ui/skin/cues.ts';
+import { combatImpacts, lunge, mountPopup } from '../ui/skin/impacts.ts';
 import { drawRoom, emberGate } from './room.ts';
 import './preview.css';
 
@@ -68,27 +69,38 @@ function showQuestion(focus: boolean): void {
   aftermath.hidden = true;
   feedback.textContent = '';
   feedback.removeAttribute('data-cue');
-  closeQuestion = askQuestion(question, run.session, ({ correct }) => showOutcome(correct));
+  closeQuestion = askQuestion(question, run.session, ({ correct }) => { void showOutcome(correct); });
   if (focus) question.querySelector<HTMLElement>('button')?.focus();
 }
 
 /** Shows the combat result and leaves time to review it before the next question. */
-function showOutcome(correct: boolean): void {
-  const outcome = run.answer(correct);
+async function showOutcome(correct: boolean): Promise<void> {
+  const active = run;
+  const previousHp = active.player.hp;
+  const outcome = active.answer(correct);
   if (outcome.kind !== 'fight') return;
-  const cue = combatCue(outcome.combat);
+  const { hero, imp } = scene;
+  const [attacker, target] = correct ? [hero, imp] : [imp, hero];
+  const direction = correct ? 1 : -1;
+  for (const impact of combatImpacts(outcome.combat, previousHp)) {
+    await lunge(attacker, direction * attacker.clientWidth, 0, () => {
+      if (run !== active) return;
+      cues.emit(impact.sound);
+      mountPopup(target, impact.popup);
+      feedback.dataset.cue = impact.sound;
+      updateHud();
+      updateEnemy();
+    });
+    if (run !== active) return;
+  }
 
   if (outcome.combat.enemyDefeated) {
     scene.imp.classList.add('defeated');
     paint(scene.gate, 'gateOpen');
   }
-  if (cue) {
-    cues.show(cue, cue === 'hit' ? scene.imp : scene.hero);
-    feedback.dataset.cue = cue;
-  }
   updateHud();
   updateEnemy();
-  feedback.textContent = describeOutcome(outcome, run.player);
+  feedback.textContent = describeOutcome(outcome, active.player, previousHp);
   resultTitle.textContent = outcome.combat.enemyDefeated ? 'Gate unlocked' : correct ? 'Correct answer' : 'Incorrect answer';
   if (outcome.combat.playerDefeated) resultTitle.textContent = 'Encounter lost';
   next.hidden = run.pending === null;

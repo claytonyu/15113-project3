@@ -115,6 +115,8 @@ function renderReveal(asked: AskedQuestion, result: AnswerResult, onOverride: ()
 
   if (asked.format === 'typed') {
     section.append(makeText(`You typed: ${result.answer}`));
+  } else if (!result.correct) {
+    section.append(makeText(`You chose: ${result.answer}`));
   }
   section.append(makeText(`Answer: ${result.correctAnswer}`));
   if (asked.format === 'typed') {

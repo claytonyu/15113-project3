@@ -1,36 +1,33 @@
 /** Short sounds and motion for confirmed outcomes. */
-import type { CombatResult } from '../../gameplay/combat.ts';
-import type { AnswerOutcome } from '../../gameplay/run.ts';
+import type { AnswerOutcome, Interaction } from '../../gameplay/run.ts';
 import { sound, type SoundKey } from './assets.ts';
 
 const SOUND_VOLUME = 0.26;
 const CUE_DURATION_MS = 170;
-const motion: Partial<Record<SoundKey, Keyframe[]>> = {
-  hit: [{ transform: 'translateX(0)' }, { transform: 'translateX(8%)' }, { transform: 'translateX(0)' }],
-  guard: [{ filter: 'brightness(1)' }, { filter: 'brightness(1.25)' }, { filter: 'brightness(1)' }],
-  hurt: [{ transform: 'translateX(0)' }, { transform: 'translateX(-8%)', filter: 'brightness(0.78)' }, { transform: 'translateX(0)' }],
-  recover: [{ filter: 'brightness(1)' }, { filter: 'brightness(1.25)' }, { filter: 'brightness(1)' }],
-};
-
-/** Selects by what happened in combat, including a correct answer that missed. */
-export function combatCue(combat: CombatResult): SoundKey | undefined {
-  if (combat.shieldUsed || combat.dodged) return 'guard';
-  if (combat.damageDealt > 0) return 'hit';
-  if (combat.hpLost > 0) return 'hurt';
-}
+const healMotion = [{ filter: 'brightness(1)' }, { filter: 'brightness(1.25)' }, { filter: 'brightness(1)' }];
 
 /** Chooses a quiet cue for the actual result, after the reveal is confirmed. */
-export function outcomeCue(outcome: AnswerOutcome): SoundKey | undefined {
-  if (outcome.kind === 'fight') return combatCue(outcome.combat);
+export function outcomeCue(outcome: Exclude<AnswerOutcome, { kind: 'fight' }>): SoundKey | undefined {
   if (!outcome.correct) return;
   return outcome.kind === 'exit' ? 'descend' : 'unlock';
 }
 
-/** Keeps one clip and one visual cue active at a time. */
+/** Selects a sound for identifying a new challenge before the first question. */
+export function challengeCue(kind: Interaction['kind']): SoundKey | undefined {
+  switch (kind) {
+    case 'fight': return 'faceEnemy';
+    case 'door': return 'faceDoor';
+    case 'chest': return 'faceChest';
+  }
+}
+
+/** Plays steps in their own channel so movement cannot cut off encounter sounds. */
 export class GameCues {
   enabled: boolean;
   private readonly setting: string;
   private clip = new Audio();
+  private footstep = new Audio();
+  private nextStep: SoundKey = 'stepA';
   private animation?: Animation;
   private reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -43,7 +40,10 @@ export class GameCues {
   /** Stores the preference when the browser provides local storage. */
   toggleSound(): void {
     this.enabled = !this.enabled;
-    if (!this.enabled) this.clip.pause();
+    if (!this.enabled) {
+      this.clip.pause();
+      this.footstep.pause();
+    }
     try {
       localStorage.setItem(this.setting, String(this.enabled));
     } catch {
@@ -53,21 +53,30 @@ export class GameCues {
 
   /** An explicit audition can play even when encounter sound is muted. */
   play(key: SoundKey): void {
-    this.clip.pause();
-    this.clip.src = sound[key];
-    this.clip.volume = SOUND_VOLUME;
-    void this.clip.play().catch(() => { /* Visual feedback still works if audio is unavailable. */ });
+    const clip = key === 'stepA' || key === 'stepB' ? this.footstep : this.clip;
+    clip.pause();
+    clip.src = sound[key];
+    clip.volume = SOUND_VOLUME;
+    void clip.play().catch(() => { /* Visual feedback still works if audio is unavailable. */ });
   }
 
-  /** Animates the target briefly while the text and quiz remain usable. */
-  show(key: SoundKey, target?: HTMLElement): void {
+  /** Routes in-game sounds through the saved mute preference. */
+  emit(key: SoundKey): void {
     if (this.enabled) this.play(key);
+  }
+
+  /** Alternates soft footsteps when movement succeeds. */
+  step(): void {
+    this.emit(this.nextStep);
+    this.nextStep = this.nextStep === 'stepA' ? 'stepB' : 'stepA';
+  }
+
+  /** Highlights the healed actor without changing its position. */
+  showHealing(target?: HTMLElement): void {
+    this.emit('recover');
     this.animation?.cancel();
     if (!target || this.reducedMotion.matches) return;
-    const frames = motion[key];
-    if (frames) {
-      this.animation = target.animate(frames, { duration: CUE_DURATION_MS, easing: 'ease-out' });
-    }
+    this.animation = target.animate(healMotion, { duration: CUE_DURATION_MS, easing: 'ease-out' });
   }
 }
 

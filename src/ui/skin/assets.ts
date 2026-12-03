@@ -38,6 +38,12 @@ export const sound = {
   unlock: new URL('./media/metalLatch.mp3', import.meta.url).href,
   descend: new URL('./media/doorOpen_1.mp3', import.meta.url).href,
   recover: new URL('./media/bookPlace1.mp3', import.meta.url).href,
+  stepA: new URL('./media/footstep05.mp3', import.meta.url).href,
+  stepB: new URL('./media/footstep08.mp3', import.meta.url).href,
+  faceEnemy: new URL('./media/drawKnife2.mp3', import.meta.url).href,
+  faceDoor: new URL('./media/creak1.mp3', import.meta.url).href,
+  faceChest: new URL('./media/beltHandle2.mp3', import.meta.url).href,
+  miss: new URL('./media/cloth2.mp3', import.meta.url).href,
 };
 
 const images = { ...art, ...enemyArt };

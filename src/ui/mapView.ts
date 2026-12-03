@@ -11,6 +11,7 @@ import { isFloorClear } from '../gameplay/movement.ts';
 import { samePosition, type Floor, type FloorEnemy, type Position } from '../model/floor.ts';
 import { enemyArt, paint, type ArtKey } from './skin/assets.ts';
 import { terrainArt } from './skin/terrain.ts';
+import { lunge, mountPopup, type Popup } from './skin/impacts.ts';
 import './mapView.css';
 
 /** Space between the powerup buttons and the screen edge. A style choice, not a game parameter. */
@@ -26,6 +27,7 @@ export class MapView {
   private readonly leftInset = MIN_TAP_TARGET_PX + 2 * POWERUP_GAP_PX;
   private floor: Floor | null = null;
   private tiles: HTMLElement[][] = [];
+  private opponent?: Position;
 
   /** Builds the view inside `container`. `onTileTap` gets the grid position of any tapped tile. */
   constructor(container: HTMLElement, onTileTap: (position: Position) => void) {
@@ -76,6 +78,22 @@ export class MapView {
   /** Finds a placed sprite for an effect, without treating empty terrain as an actor. */
   spriteAt({ x, y }: Position): HTMLElement | undefined {
     return this.tiles[y]?.[x]?.querySelector<HTMLElement>('.thing') ?? undefined;
+  }
+
+  /** Centers the camera between combatants while a question takes up screen space. */
+  focusEncounter(opponent?: Position): void {
+    this.opponent = opponent;
+    this.updateCamera();
+  }
+
+  /** Runs an attack animation and calls back at contact. */
+  attack(from: Position, to: Position, impact: () => void): Promise<void> {
+    return lunge(this.spriteAt(from), (to.x - from.x) * this.tileSize, (to.y - from.y) * this.tileSize, impact);
+  }
+
+  /** Attaches a temporary numeric or status popup to a tile, independent of its sprite. */
+  popupAt({ x, y }: Position, popup: Popup | undefined): void {
+    mountPopup(this.tiles[y]?.[x], popup);
   }
 
   /** Fades a defeated enemy over its tile after the updated map has removed it. */
@@ -147,13 +165,15 @@ export class MapView {
       return;
     }
     const half = this.tileSize / 2;
+    const player = this.floor.player;
+    const center = this.opponent ? { x: (player.x + this.opponent.x) / 2, y: (player.y + this.opponent.y) / 2 } : player;
     const x = cameraOffset(
-      this.floor.player.x * this.tileSize + half,
+      center.x * this.tileSize + half,
       this.floor.width * this.tileSize,
       this.root.clientWidth,
       this.powerupSlot.querySelector('button:not([hidden])') ? this.leftInset : 0,
     );
-    const y = cameraOffset(this.floor.player.y * this.tileSize + half, this.floor.height * this.tileSize, this.root.clientHeight);
+    const y = cameraOffset(center.y * this.tileSize + half, this.floor.height * this.tileSize, this.root.clientHeight);
     this.grid.style.transform = `translate(${x}px, ${y}px)`;
   }
 }
