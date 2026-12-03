@@ -29,7 +29,7 @@
   display: grid;
   grid-auto-rows: var(--tile-size);
   width: max-content;
-  transition: transform 120ms ease-out;
+  transition: transform 300ms ease-out;
 }
 
 .tile {
@@ -66,6 +66,9 @@
 .tile-masonry[data-corner="se"] {
   clip-path: polygon(0 0, 100% 0, 100% 76%, 92% 76%, 92% 88%, 83% 88%, 83% 100%, 0 100%);
 }
+/* Painted tiles reach 1px past their right and bottom edges into the next
+   tile, so browser zoom rounding cannot open seams between them. */
+.tile-masonry, .tile-floor { margin: 0 -1px -1px 0; }
 .tile-floor { background-color: var(--ground-tint); background-blend-mode: multiply; }
 
 .thing {

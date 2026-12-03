@@ -55,6 +55,8 @@ const floorUp = getElement<HTMLButtonElement>('floor-up');
 const floorDown = getElement<HTMLButtonElement>('floor-down');
 const floorLimit = getElement('debug-floor-limit');
 const debugAnswerControls = getElement('debug-answer-controls');
+const simulateCorrect = getElement<HTMLButtonElement>('simulate-correct');
+const simulateWrong = getElement<HTMLButtonElement>('simulate-wrong');
 const backButton = getElement<HTMLButtonElement>('back-to-title');
 const startReviewButton = getElement<HTMLButtonElement>('start-review');
 const leaveReviewButton = getElement<HTMLButtonElement>('leave-review');
@@ -95,6 +97,7 @@ const view = new MapView(getElement('map'), (tile) => {
     step(active, direction);
   }
 });
+view.watchCover(overlay);
 const doubleDownButton = makePowerupButton(toggleDoubleDown);
 const potionButton = makePowerupButton(usePotion);
 
@@ -501,10 +504,13 @@ function refresh(active: Run): void {
   view.render(active.floor);
 }
 
-/** Shows floor limits and exposes simulated answers while a question is pending. */
+/** Shows floor limits and keeps simulated-answer controls steady during an interaction. */
 function refreshDebugControls(active: Run): void {
   debugFloorControls.hidden = !active.debug;
-  debugAnswerControls.hidden = !active.debug || !active.session.current;
+  // Keep these controls visible through combat feedback, but disable them until
+  // the next simulated question is ready, so the panel does not jump.
+  debugAnswerControls.hidden = !active.debug || !active.pending;
+  simulateCorrect.disabled = simulateWrong.disabled = presentingOutcome || active.session.current === null;
   if (!active.debug) return;
   const upBlock = active.debugFloorBlock(-1);
   const downBlock = active.debugFloorBlock(1);

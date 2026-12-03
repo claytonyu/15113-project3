@@ -3,7 +3,7 @@ import type { AnswerOutcome, Interaction } from '../../gameplay/run.ts';
 import { music, sound, type SoundKey } from './assets.ts';
 
 const SOUND_VOLUME = 0.26;
-const MUSIC_VOLUME = 0.18;
+const MUSIC_VOLUME = 0.10;
 const CUE_DURATION_MS = 170;
 const healMotion = [{ filter: 'brightness(1)' }, { filter: 'brightness(1.25)' }, { filter: 'brightness(1)' }];
 

@@ -1,0 +1,3 @@
+# Prompt Log
+
+It must list which AI model(s)/tools you used, document the development process from start to finish (including which parts of the code were written or substantially modified by you), and include important, non-trivial prompts verbatim rather than AI-written summaries of them. As a whole, this file and your commit history should make it obvious that you invested about 8 hours of work. As in Project 2, also note which tool you used for which job.

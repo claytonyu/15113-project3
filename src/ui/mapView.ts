@@ -28,6 +28,7 @@ export class MapView {
   private floor: Floor | null = null;
   private tiles: HTMLElement[][] = [];
   private opponent?: Position;
+  private cover?: HTMLElement;
 
   /** Builds the view inside `container`. `onTileTap` gets the grid position of any tapped tile. */
   constructor(container: HTMLElement, onTileTap: (position: Position) => void) {
@@ -86,6 +87,22 @@ export class MapView {
     this.updateCamera();
   }
 
+  /**
+   * Registers a panel that may lie over the map's right edge, such as the
+   * question panel on wide screens. The camera keeps its targets clear of it.
+   */
+  watchCover(cover: HTMLElement): void {
+    this.cover = cover;
+    this.resizeObserver.observe(cover);
+  }
+  /** Width of the map hidden under the registered cover panel, in pixels. */
+  private coveredRight(): number {
+    if (!this.cover || this.cover.hidden) return 0;
+    const map = this.root.getBoundingClientRect();
+    const cover = this.cover.getBoundingClientRect();
+    const overlapsRows = cover.top < map.bottom && cover.bottom > map.top;
+    return overlapsRows ? Math.max(0, Math.min(map.right, cover.right) - Math.max(map.left, cover.left)) : 0;
+  }
   /** Runs an attack animation and calls back at contact. */
   attack(from: Position, to: Position, impact: () => void): Promise<void> {
     return lunge(this.spriteAt(from), (to.x - from.x) * this.tileSize, (to.y - from.y) * this.tileSize, impact);
@@ -175,7 +192,7 @@ export class MapView {
     const x = cameraOffset(
       center.x * this.tileSize + half,
       this.floor.width * this.tileSize,
-      this.root.clientWidth,
+      this.root.clientWidth - this.coveredRight(),
       this.powerupSlot.querySelector('button:not([hidden])') ? this.leftInset : 0,
     );
     const y = cameraOffset(center.y * this.tileSize + half, this.floor.height * this.tileSize, this.root.clientHeight);

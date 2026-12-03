@@ -45,26 +45,26 @@
           <button type="button" id="pause-run" hidden>Pause run</button>
           <button type="button" id="end-run">End run</button>
         </div>
+      </header>
+      <p id="movement-hint" hidden><span>Use WASD or arrow keys to move. </span><span>Tap a tile to take one step toward it. </span>Bump an enemy to answer. Solid diamonds mark required enemies.</p>
+      <p id="run-save-status" role="status" hidden></p>
+      <div id="map-area">
+        <div id="map"></div>
         <div id="debug-floor-controls" class="debug-controls" role="group" aria-label="Debug floor navigation" hidden>
           <button type="button" id="floor-up" aria-label="Go up one floor" aria-describedby="debug-floor-limit">↑</button>
           <button type="button" id="floor-down" aria-label="Go down one floor" aria-describedby="debug-floor-limit">↓</button>
           <span id="debug-floor-limit" role="status" hidden></span>
         </div>
-        <div id="debug-answer-controls" class="debug-controls" role="group" aria-label="Debug answers" hidden>
-          <button type="button" id="simulate-correct">Simulate correct</button>
-          <button type="button" id="simulate-wrong">Simulate wrong</button>
-        </div>
-      </header>
-      <p id="movement-hint" hidden><span>Use WASD or arrow keys to move. </span><span>Tap a tile to take one step toward it. </span>Bump an enemy to answer. Solid diamonds mark required enemies.</p>
-      <p id="message" role="status" aria-live="polite"></p>
-      <p id="run-save-status" role="status" hidden></p>
-      <div id="map-area">
-        <div id="map"></div>
+        <p id="message" role="status" aria-live="polite"></p>
         <section id="question-overlay" aria-label="Dungeon question" hidden>
           <p id="question-context"></p>
           <p id="encounter-health" hidden></p>
           <p id="encounter-feedback" role="status"></p>
           <div id="question-prompt"></div>
+          <div id="debug-answer-controls" class="debug-controls" role="group" aria-label="Debug answers" hidden>
+            <button type="button" id="simulate-correct">Simulate correct</button>
+            <button type="button" id="simulate-wrong">Simulate wrong</button>
+          </div>
           <button type="button" id="next-fight-question" hidden>Next question</button>
         </section>
       </div>

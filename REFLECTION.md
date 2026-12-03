@@ -1,4 +1,6 @@
 # Reflection
+250-750 words total
+
 Describe your process. At a high level, how did you go about creating this project?
 
 What AI tools and strategies did you use? What models did you choose, and were you using them in a browser chat, in something like Cursor, in the command line, etc? Did you use an agentic process like in HW10, or something else?

@@ -1,5 +1,8 @@
 # 15-113 Final Capstone - Project 3
 
+Requirements: 
+The README should explain: what the project does, how to use it, which features you are most proud of, how to run it locally, and how secrets (if any) are handled. (Note that even if you deploy in github pages, this should be a new README for just this project.) Write this yourself, and briefly summarize how you used AI on this project, with citations for anything that produced a substantial portion of the code. Any AI-generated documentation goes at the bottom, under a heading that labels it as such.
+
 Read [`SPEC.md`](SPEC.md) first before reading the others.
 
 Run `npm run dev` and open the local Vite address to play.
@@ -11,6 +14,11 @@ Change art or sound files in the [asset catalog](src/ui/skin/assets.ts). The [th
 Open [`/step8-preview.html`](step8-preview.html) on the dev server to audition the combat feedback in a repeatable encounter. A correct answer shows a hit. The first wrong answer uses the starting shield and the second deals damage. The sound sample buttons play each clip directly. Game sound is controlled from the title or dungeon HUD, and motion respects the browser's reduced-motion preference.
 
 ### Asset credits
+
+
+Music: "Chase" Kevin MacLeod (incompetech.com)
+Licensed under Creative Commons: By Attribution 4.0 License
+http://creativecommons.org/licenses/by/4.0/
 
 The game and preview include the following assets by Kenney (Kenney Vleugels), released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Copies were sourced from the corresponding OpenGameArt archives.
 
