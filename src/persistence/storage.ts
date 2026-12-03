@@ -1,6 +1,7 @@
 /** Versioned browser persistence. The supplied storage may be unavailable. */
 import { ANSWER_LOG_MAX } from '../config.ts';
 import { ENEMY_LEGEND } from '../data/floors.ts';
+import { SAMPLE_SET } from '../data/sampleSet.ts';
 import type { RunMode } from '../gameplay/run.ts';
 import type { RunCheckpoint } from '../gameplay/runCheckpoint.ts';
 import { ANSWER_FORMAT_ORDER, type AnswerFormat, type FormatProgress } from '../learning/formatProgress.ts';
@@ -12,9 +13,15 @@ const STATS_KEY = 'dungeon-flashcards:stats:v2';
 const LEGACY_STATS_KEY = 'dungeon-flashcards:stats:v1';
 const LEGACY_TYPED_STREAK = 2;
 const RUN_KEY = 'dungeon-flashcards:run:v1:';
-const CUSTOM_SETS_KEY = 'dungeon-flashcards:custom-sets:v1';
+const LEGACY_CUSTOM_SETS_KEY = 'dungeon-flashcards:custom-sets:v1';
+const LIBRARY_KEY = 'dungeon-flashcards:question-library:v1';
 
 export type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+
+export interface QuestionLibrary {
+  sets: QuestionSet[];
+  selectedIds: string[];
+}
 
 export class GameStorage {
   private readonly storage: KeyValueStorage | null;
@@ -26,17 +33,45 @@ export class GameStorage {
 
   /** Loads the browser's imported decks, skipping unreadable entries. */
   loadCustomSets(): QuestionSet[] {
-    const data = this.read(CUSTOM_SETS_KEY);
-    return Array.isArray(data) ? data.filter(isCustomSet) : [];
+    return this.loadQuestionLibrary().sets.filter(({ id }) => id !== SAMPLE_SET.id);
   }
 
   /** Adds a fresh deck without replacing an existing deck or its progress. */
   saveCustomSet(set: QuestionSet): boolean {
+    const library = this.loadQuestionLibrary();
+    if (library.sets.some(({ id }) => id === set.id) || set.questions.length === 0) return false;
+    library.sets.push(set);
+    return this.saveQuestionLibrary(library);
+  }
+
+  /** Loads the library or upgrades the view of the bundled and previously imported sets. */
+  loadQuestionLibrary(): QuestionLibrary {
+    const data = this.read(LIBRARY_KEY);
+    if (isQuestionLibrary(data)) return data;
+    const legacy = this.read(LEGACY_CUSTOM_SETS_KEY);
+    const sets = [structuredClone(SAMPLE_SET)];
+    if (Array.isArray(legacy)) {
+      for (const set of legacy.filter(isQuestionSet)) {
+        if (!sets.some(({ id }) => id === set.id)) sets.push(set);
+      }
+    }
+    return { sets, selectedIds: [SAMPLE_SET.id] };
+  }
+
+  /** Pins old checkpoints to the original cards before making library edits visible. */
+  saveQuestionLibrary(library: QuestionLibrary): boolean {
     try {
-      if (!this.storage || !isCustomSet(set)) return false;
-      const existing = this.loadCustomSets();
-      if (existing.some(({ id }) => id === set.id)) return false;
-      this.storage.setItem(CUSTOM_SETS_KEY, JSON.stringify([...existing, set]));
+      if (!this.storage || !isQuestionLibrary(library)) return false;
+      const originalSets = this.loadQuestionLibrary().sets;
+      for (const mode of ['sprint', 'endless'] as const) {
+        const checkpoint = this.loadCheckpoint(mode);
+        if (!checkpoint || checkpoint.questionSets) continue;
+        const set = originalSets.find(({ id }) => id === (checkpoint.setId ?? SAMPLE_SET.id));
+        if (set?.questions.length && !this.saveCheckpoint(mode, { ...checkpoint, questionSets: [set] })) {
+          return false;
+        }
+      }
+      this.storage.setItem(LIBRARY_KEY, JSON.stringify(library));
       return true;
     } catch {
       return false;
@@ -134,19 +169,34 @@ function isNamedItem(value: unknown): value is Record<string, unknown> {
 
 /** Checks that a stored card can be asked and graded by the current game. */
 function isRecallQuestion(value: unknown): value is Question {
-  return isRecord(value) && value.type === 'recall' && typeof value.id === 'string' && value.id !== ''
+  return isRecord(value) && (value.type === undefined || value.type === 'recall')
+    && typeof value.id === 'string' && value.id !== ''
     && typeof value.prompt === 'string' && value.prompt.trim() !== ''
     && Array.isArray(value.answers) && value.answers.length > 0
     && value.answers.every((answer) => typeof answer === 'string' && answer.trim() !== '');
 }
 
 /** Checks stored deck contents, including uniqueness of IDs used by the scheduler. */
-function isCustomSet(value: unknown): value is QuestionSet {
+function isQuestionSet(value: unknown): value is QuestionSet {
   return isRecord(value) && typeof value.id === 'string' && value.id !== ''
     && typeof value.name === 'string' && value.name.trim() !== ''
-    && Array.isArray(value.questions) && value.questions.length > 0
+    && Array.isArray(value.questions)
     && value.questions.every(isRecallQuestion)
     && new Set(value.questions.map(({ id }) => id)).size === value.questions.length;
+}
+
+/** Checks set IDs are unique so cards and their saved history stay associated. */
+function isQuestionSetList(value: unknown): value is QuestionSet[] {
+  return Array.isArray(value) && value.every(isQuestionSet)
+    && new Set(value.map(({ id }) => id)).size === value.length;
+}
+
+/** Accepts an empty library or selection while rejecting dangling selection IDs. */
+function isQuestionLibrary(value: unknown): value is QuestionLibrary {
+  if (!isRecord(value) || !isQuestionSetList(value.sets) || !Array.isArray(value.selectedIds)) return false;
+  const playableIds = new Set(value.sets.filter((set) => set.questions.length > 0).map(({ id }) => id));
+  return value.selectedIds.every((id) => playableIds.has(id))
+    && new Set(value.selectedIds).size === value.selectedIds.length;
 }
 
 /** Keeps malformed equipment and player values out of a resumed run. */
@@ -169,6 +219,8 @@ function isCheckpoint(value: unknown, mode: RunMode): value is RunCheckpoint {
     || !isCount(value.questionsAnswered) || !isCount(value.correctCount) || value.correctCount > value.questionsAnswered
     || !Array.isArray(value.missedQuestionIds) || !value.missedQuestionIds.every((id) => typeof id === 'string')
     || typeof value.includeReviewEnemies !== 'boolean' || !isPlayer(value.player)) return false;
+  if (value.questionSets !== undefined && (!isQuestionSetList(value.questionSets)
+    || value.questionSets.length === 0 || value.questionSets.some((set) => set.questions.length === 0))) return false;
   if (mode === 'endless' ? value.totalFloors !== null
     : !isCount(value.totalFloors) || value.totalFloors < value.floorNumber) return false;
   const definition = value.definition;

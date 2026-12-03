@@ -5,7 +5,7 @@ I'm making a spaced-repetition game to help students study. It should be a 2D ti
 
 ## Definitions
 - A "question" is a prompt that the user faces, where they learn. This can be in one of many formats, including: multiple choice, typed answer, explain (using GenAI grading). The answer will be graded, and the player benefits from correct answers.
-- A "question set" is a collection of related questions. Each run pulls its questions from one set.
+- A "question set" is a collection of related questions. A new run draws from the combined pool of all selected sets.
 - v1 supports multiple choice and typed answer only. "Explain" is deferred (see Other Ideas below).
 
 ## Platform
@@ -62,6 +62,8 @@ Each step lists what to read. Everything else can be skipped. Files are in `spec
    - Read: Platform (above); `LEARNING.md` > Statistics; `PARAMETERS.md` > Review run and statistics.
 8. **Unique enemies, backgrounds, and UI polish:** real enemy definitions and pixel art added as data, HUD, feedback animations, sound, and the mobile layout.
    - Read: `GAMEPLAY.md` > UI and Game Feel, Game Object Model; `PARAMETERS.md` > Enemy and equipment definitions.
+9. **Question-set management:** add a separate page to create, view, edit, and delete sets and their questions, import TSV cards, and choose one or more sets for the next run.
+   - Read: `LEARNING.md` > Question Storage Format, Spaced Repetition, Custom Flashcard Sets, Statistics; `GAMEPLAY.md` > Core Game Loop.
 
 Each step gets its own tests (see Testing). After step 8, items from Later Additions become new numbered steps.
 
@@ -79,7 +81,6 @@ Each step gets its own tests (see Testing). After step 8, items from Later Addit
 - Dying should cost the player something (not decided what).
 - Persistent user upgrades, and the currency that pays for them.
 - Shops, potentially selling powerups or other items, when currency is added.
-- Editing and deleting imported question sets.
 - Remaining fun elements: armor/weapon variety, more powerups, push-your-luck.
 - Half-grades produced by the game (for example, partial credit on typed answers).
 

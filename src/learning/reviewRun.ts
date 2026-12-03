@@ -9,13 +9,13 @@ export class ReviewRun {
 
   /** Snapshots the missed cards and shares progress with the original quiz. */
   constructor(original: QuizSession, options: QuizSessionOptions = {}) {
-    this.session = new QuizSession(original.questionSet, { ...options, stats: original.stats });
+    this.session = new QuizSession([...original.questionSets], { ...options, statsBySet: original.statsBySet });
     for (const id of original.missedQuestionIds) this.correctByQuestion.set(id, 0);
   }
 
   /** Returns the eligible cards, including those answered wrong during review. */
   get remainingQuestions(): Question[] {
-    return this.session.questionSet.questions.filter((question) => {
+    return this.session.questions.filter((question) => {
       const correct = this.correctByQuestion.get(question.id);
       return correct !== undefined && correct < REVIEW_CORRECT_NEEDED;
     });

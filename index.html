@@ -10,11 +10,8 @@
   <main id="app">
     <section id="title-screen" class="screen menu">
       <h1>Dungeon Flashcards</h1>
-      <p>
-        <label for="question-set">Question set</label>
-        <select id="question-set" autocomplete="off"></select>
-      </p>
-      <p><a class="menu-link" href="./import.html">Import flashcards</a></p>
+      <p id="chosen-sets" role="status"></p>
+      <p><a class="menu-link" id="manage-sets" href="./import.html">Manage question sets</a></p>
       <div class="mode-buttons">
         <button type="button" id="start-sprint">Start study sprint</button>
         <button type="button" id="start-endless">Start endless run</button>
@@ -81,6 +78,7 @@
     </section>
     <section id="stats-screen" class="screen menu" hidden>
       <h1>Learning stats</h1>
+      <p><label>Question set <select id="stats-set" autocomplete="off"></select></label></p>
       <div id="statistics"></div>
       <button type="button" id="leave-stats">Back to title</button>
     </section>

@@ -128,6 +128,7 @@ test('a checkpoint saved before custom decks still resumes with the bundled set'
   const legacy = storage.loadCheckpoint('sprint');
   assert.ok(legacy);
   delete legacy.setId;
+  delete legacy.questionSets;
   assert.equal(storage.saveCheckpoint('sprint', legacy), true);
 
   const checkpoint = new GameStorage(disk).loadCheckpoint('sprint');

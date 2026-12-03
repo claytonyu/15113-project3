@@ -32,7 +32,8 @@ const dungeonScreen = getElement('dungeon-screen');
 const summaryScreen = getElement('summary-screen');
 const reviewScreen = getElement('review-screen');
 const statsScreen = getElement('stats-screen');
-const setPicker = getElement<HTMLSelectElement>('question-set');
+const statsSetPicker = getElement<HTMLSelectElement>('stats-set');
+const statsButton = getElement<HTMLButtonElement>('open-stats');
 const sprintButton = getElement<HTMLButtonElement>('start-sprint');
 const endlessButton = getElement<HTMLButtonElement>('start-endless');
 const resumeButtons = {
@@ -63,7 +64,8 @@ let run: Run | null = null;
 let cancelQuestionView: (() => void) | null = null;
 let activeReview: ReviewRun | null = null;
 let cancelReviewView: (() => void) | null = null;
-let questionSets = [SAMPLE_SET];
+let questionSets: QuestionSet[] = [];
+let selectedSets: QuestionSet[] = [];
 const statsBySet = new Map<string, SetStats>();
 let hasCheckpoint = false;
 
@@ -99,17 +101,28 @@ function showScreen(screen: HTMLElement): void {
   }
 }
 
-/** Refreshes local imports while preserving the current selection when possible. */
+/** Applies the library's saved selection to new runs and the available statistics. */
 function refreshQuestionSets(): void {
-  const selectedId = setPicker.value;
-  questionSets = [SAMPLE_SET, ...storage.loadCustomSets()];
-  setPicker.replaceChildren(...questionSets.map((set) => new Option(set.name, set.id)));
-  if (questionSets.some(({ id }) => id === selectedId)) setPicker.value = selectedId;
+  const library = storage.loadQuestionLibrary();
+  questionSets = library.sets;
+  const selectedIds = new Set(library.selectedIds);
+  selectedSets = questionSets.filter(({ id }) => selectedIds.has(id));
+  const canStart = selectedSets.length > 0;
+  getElement('chosen-sets').textContent = canStart
+    ? `Selected sets: ${selectedSets.map(({ name }) => name).join(', ')}`
+    : 'Select at least one set with flashcards to start a new run.';
+  sprintButton.disabled = endlessButton.disabled = !canStart;
+  statsButton.disabled = questionSets.length === 0;
+  const statsSetId = statsSetPicker.value || selectedSets[0]?.id;
+  statsSetPicker.replaceChildren(...questionSets.map((set) => new Option(set.name, set.id)));
+  if (statsSetId && questionSets.some(({ id }) => id === statsSetId)) statsSetPicker.value = statsSetId;
 }
 
-/** Resolves the set selected for a new run or for the statistics screen. */
-function selectedSet(): QuestionSet {
-  return questionSets.find(({ id }) => id === setPicker.value) ?? SAMPLE_SET;
+/** Resolves the original card pool, including checkpoints written before snapshots. */
+function savedQuestionSets(checkpoint: RunCheckpoint): QuestionSet[] {
+  if (checkpoint.questionSets) return checkpoint.questionSets;
+  const set = questionSets.find(({ id }) => id === (checkpoint.setId ?? SAMPLE_SET.id));
+  return set?.questions.length ? [set] : [];
 }
 
 /** Loads saved progress once per set and keeps it available for this page. */
@@ -135,8 +148,9 @@ function refreshResumeButtons(): void {
     const button = resumeButtons[mode];
     button.hidden = !saved;
     if (saved) {
-      const set = questionSets.find(({ id }) => id === (saved.setId ?? SAMPLE_SET.id));
-      button.textContent = `Resume ${modeNames[mode]} · Floor ${saved.floorNumber} · ${set?.name ?? 'Set unavailable'}`;
+      const sets = savedQuestionSets(saved);
+      const label = sets.length > 1 ? `${sets.length} sets` : sets[0]?.name ?? 'Set unavailable';
+      button.textContent = `Resume ${modeNames[mode]} · Floor ${saved.floorNumber} · ${label}`;
     }
   }
   const hide = resumeButtons.sprint.hidden && resumeButtons.endless.hidden;
@@ -149,14 +163,16 @@ function showTitle(): void {
   run = null;
   refreshResumeButtons();
   showScreen(titleScreen);
-  sprintButton.focus();
+  (sprintButton.disabled ? getElement('manage-sets') : sprintButton).focus();
 }
 
 /** Starts fresh after asking before an existing checkpoint would be replaced. */
 function startRun(mode: RunMode): void {
+  refreshQuestionSets();
+  if (selectedSets.length === 0) return;
   if (!debugToggle.checked && storage.loadCheckpoint(mode)
     && !window.confirm(`Starting a new ${modeNames[mode]} replaces the saved one. Start a new run?`)) return;
-  openRun(mode, selectedSet());
+  openRun(mode, selectedSets);
 }
 
 /** Opens the chosen checkpoint if it is still available. */
@@ -166,23 +182,23 @@ function resumeRun(mode: RunMode): void {
     refreshResumeButtons();
     return;
   }
-  const set = questionSets.find(({ id }) => id === (saved.setId ?? SAMPLE_SET.id));
-  if (!set) {
+  const sets = savedQuestionSets(saved);
+  if (sets.length === 0) {
     reportSaveFailure('The question set for this saved run is unavailable.');
     return;
   }
-  setPicker.value = set.id;
-  openRun(mode, set, saved);
+  openRun(mode, sets, saved);
 }
 
 /** Wires persistence only for normal runs, including their review sessions. */
-function openRun(mode: RunMode, questionSet: QuestionSet, checkpoint?: RunCheckpoint): void {
+function openRun(mode: RunMode, questionSets: QuestionSet[], checkpoint?: RunCheckpoint): void {
   const debug = debugToggle.checked;
   hasCheckpoint = checkpoint !== undefined;
-  run = debug ? new Run({ mode, debug, questionSet }) : new Run({
-    mode, checkpoint, questionSet, stats: learningStats(questionSet.id),
-    onProgress: (progress) => {
-      if (!storage.saveStats(questionSet.id, progress)) reportSaveFailure('Learning progress could not be saved in this browser.');
+  run = debug ? new Run({ mode, debug, questionSets }) : new Run({
+    mode, checkpoint, questionSets,
+    statsBySet: new Map(questionSets.map(({ id }) => [id, learningStats(id)])),
+    onProgress: (progress, setId) => {
+      if (!storage.saveStats(setId, progress)) reportSaveFailure('Learning progress could not be saved in this browser.');
     },
     onCheckpoint: (mode, saved) => {
       const written = storage.saveCheckpoint(mode, saved);
@@ -424,9 +440,16 @@ endlessButton.addEventListener('click', () => startRun('endless'));
 resumeButtons.sprint.addEventListener('click', () => resumeRun('sprint'));
 resumeButtons.endless.addEventListener('click', () => resumeRun('endless'));
 debugToggle.addEventListener('change', refreshResumeButtons);
-getElement('open-stats').addEventListener('click', () => {
-  const set = selectedSet();
+/** Displays the history of a source set independently of the active run selection. */
+function showSelectedStats(): void {
+  const set = questionSets.find(({ id }) => id === statsSetPicker.value);
+  if (!set) return;
   renderStats(getElement('statistics'), set, learningStats(set.id));
+}
+
+statsSetPicker.addEventListener('change', showSelectedStats);
+statsButton.addEventListener('click', () => {
+  showSelectedStats();
   showScreen(statsScreen);
   getElement('leave-stats').focus();
 });

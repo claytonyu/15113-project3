@@ -1,42 +1,297 @@
-/** Handles the file picker and saves fully validated question sets locally. */
+/** Manages device-local question sets, the next run's selection, and TSV imports. */
 import { parseQuestionSetTsv } from '../learning/importTsv.ts';
-import { openBrowserStorage } from '../persistence/storage.ts';
+import type { Question, QuestionSet } from '../model/question.ts';
+import { openBrowserStorage, type QuestionLibrary } from '../persistence/storage.ts';
 
-const form = document.querySelector<HTMLFormElement>('#import-form')!;
-const nameInput = document.querySelector<HTMLInputElement>('#set-name')!;
-const fileInput = document.querySelector<HTMLInputElement>('#tsv-file')!;
-const submitButton = form.querySelector<HTMLButtonElement>('button')!;
-const status = document.querySelector<HTMLElement>('#import-status')!;
 const storage = openBrowserStorage();
+const status = document.querySelector<HTMLElement>('#import-status')!;
+const setList = document.querySelector<HTMLElement>('#set-list')!;
+const selectionHelp = document.querySelector<HTMLElement>('#selection-help')!;
+const createForm = document.querySelector<HTMLFormElement>('#create-set-form')!;
+const newSetName = document.querySelector<HTMLInputElement>('#new-set-name')!;
+const editor = document.querySelector<HTMLElement>('#set-editor')!;
+const editorHeading = document.querySelector<HTMLElement>('#editor-heading')!;
+const renameForm = document.querySelector<HTMLFormElement>('#rename-set-form')!;
+const editSetName = document.querySelector<HTMLInputElement>('#edit-set-name')!;
+const questionList = document.querySelector<HTMLElement>('#question-list')!;
+const questionForm = document.querySelector<HTMLFormElement>('#question-form')!;
+const questionHeading = document.querySelector<HTMLElement>('#question-heading')!;
+const promptInput = document.querySelector<HTMLTextAreaElement>('#question-prompt')!;
+const canonicalAnswer = document.querySelector<HTMLInputElement>('#canonical-answer')!;
+const alternateAnswers = document.querySelector<HTMLTextAreaElement>('#alternate-answers')!;
+const saveQuestion = document.querySelector<HTMLButtonElement>('#save-question')!;
+const cancelQuestion = document.querySelector<HTMLButtonElement>('#cancel-question')!;
+const importForm = document.querySelector<HTMLFormElement>('#import-form')!;
+const importTarget = document.querySelector<HTMLSelectElement>('#import-target')!;
+const importSetName = document.querySelector<HTMLInputElement>('#set-name')!;
+const importNameRow = document.querySelector<HTMLElement>('#import-name-row')!;
+const fileInput = document.querySelector<HTMLInputElement>('#tsv-file')!;
+const importButton = importForm.querySelector<HTMLButtonElement>('button')!;
 
-/** Uses a fresh ID for each import, including on local HTTP development servers. */
-function newSetId(): string {
+let editingSetId: string | null = null;
+let editingQuestionId: string | null = null;
+
+/** Generates IDs independently of a card's position and works on local HTTP servers. */
+function newId(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
-  return 'custom-' + Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-/** Reads the selected file, then saves the deck once all rows pass validation. */
+/** Resolves a set again at write time in case another tab deleted it. */
+function requireSet(library: QuestionLibrary, id: string | null): QuestionSet {
+  const set = library.sets.find((candidate) => candidate.id === id);
+  if (!set) throw new Error('This set is no longer available.');
+  return set;
+}
+
+/** Saves one change using the latest library, serializing writes across tabs where supported. */
+async function changeLibrary(change: (library: QuestionLibrary) => void, message: string): Promise<boolean> {
+  const save = () => {
+    const library = storage.loadQuestionLibrary();
+    change(library);
+    const playableIds = new Set(library.sets.filter((set) => set.questions.length > 0).map(({ id }) => id));
+    library.selectedIds = library.selectedIds.filter((id) => playableIds.has(id));
+    if (!storage.saveQuestionLibrary(library)) throw new Error('This browser could not save the change.');
+  };
+
+  try {
+    if (navigator.locks) await navigator.locks.request('dungeon-flashcards:question-library', save);
+    else save();
+    status.textContent = message;
+    return true;
+  } catch (error) {
+    status.textContent = error instanceof Error ? error.message : 'This browser could not save the change.';
+    return false;
+  } finally {
+    renderLibrary();
+  }
+}
+
+/** Creates a non-submitting button for a set or card action. */
+function actionButton(label: string, action: () => void): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = label;
+  button.addEventListener('click', action);
+  return button;
+}
+
+/** Refreshes the selectable sets and import targets without clearing drafts. */
+function renderLibrary(): void {
+  const { sets, selectedIds } = storage.loadQuestionLibrary();
+  selectionHelp.textContent = selectedIds.length === 0
+    ? 'Select at least one set with flashcards to start a new run.'
+    : `${selectedIds.length} of ${sets.length} sets selected for your next run.`;
+
+  const rows = sets.map((set) => {
+    const row = document.createElement('li');
+    const label = document.createElement('label');
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.checked = selectedIds.includes(set.id);
+    checkbox.disabled = set.questions.length === 0;
+    checkbox.addEventListener('change', async () => {
+      const checked = checkbox.checked;
+      await changeLibrary((library) => {
+        requireSet(library, set.id);
+        const selected = new Set(library.selectedIds);
+        if (checked) selected.add(set.id);
+        else selected.delete(set.id);
+        library.selectedIds = [...selected];
+      }, 'Selection saved.');
+      Array.from(setList.querySelectorAll('input'))[sets.indexOf(set)]?.focus();
+    });
+    const count = set.questions.length;
+    label.append(checkbox, ` ${set.name} (${count} ${count === 1 ? 'card' : 'cards'})`);
+    row.append(label, ' ', actionButton('Edit', () => openEditor(set.id)));
+    return row;
+  });
+  setList.replaceChildren(...rows);
+
+  const destination = importTarget.value;
+  importTarget.replaceChildren(new Option('New set', ''), ...sets.map((set) => new Option(set.name, set.id)));
+  if (sets.some(({ id }) => id === destination)) importTarget.value = destination;
+  updateImportTarget();
+
+  if (editingSetId && !sets.some(({ id }) => id === editingSetId)) {
+    editingSetId = null;
+    editor.hidden = true;
+  }
+}
+
+/** Updates the editor with the current contents of the open set. */
+function renderEditor(): void {
+  const set = storage.loadQuestionLibrary().sets.find(({ id }) => id === editingSetId);
+  editor.hidden = !set;
+  if (!set) return;
+  editorHeading.textContent = set.name;
+  editSetName.value = set.name;
+  questionList.replaceChildren(...set.questions.map((question) => {
+    const item = document.createElement('li');
+    const text = document.createElement('span');
+    text.textContent = `${question.prompt} · ${question.answers.join(' / ')}`;
+    item.append(
+      text, ' ',
+      actionButton('Edit', () => editQuestion(question)), ' ',
+      actionButton('Delete', () => deleteQuestion(set.id, question)),
+    );
+    return item;
+  }));
+}
+
+/** Opens a set and clears the question form for a new card. */
+function openEditor(id: string): void {
+  editingSetId = id;
+  editQuestion();
+  renderEditor();
+  editorHeading.focus();
+}
+
+/** Loads an existing card into the form or switches to adding a new one. */
+function editQuestion(question?: Question): void {
+  editingQuestionId = question?.id ?? null;
+  questionHeading.textContent = question ? 'Edit question' : 'Add a question';
+  saveQuestion.textContent = question ? 'Save question' : 'Add question';
+  cancelQuestion.hidden = !question;
+  promptInput.value = question?.prompt ?? '';
+  canonicalAnswer.value = question?.answers[0] ?? '';
+  alternateAnswers.value = question?.answers.slice(1).join('\n') ?? '';
+  if (question) promptInput.focus();
+}
+
+/** Creates an empty, editable set. */
+async function createSet(event: SubmitEvent): Promise<void> {
+  event.preventDefault();
+  const name = newSetName.value.trim();
+  const id = newId();
+  if (await changeLibrary((library) => {
+    if (!name) throw new Error('Enter a name for the new set.');
+    library.sets.push({ id, name, questions: [] });
+  }, 'Set created.')) {
+    createForm.reset();
+    openEditor(id);
+  }
+}
+
+/** Changes a set's name while preserving its questions and identity. */
+async function renameSet(event: SubmitEvent): Promise<void> {
+  event.preventDefault();
+  const id = editingSetId;
+  const name = editSetName.value.trim();
+  if (await changeLibrary((library) => {
+    if (!name) throw new Error('Enter a name for this set.');
+    requireSet(library, id).name = name;
+  }, 'Set renamed.')) renderEditor();
+}
+
+/** Confirms removal of the open set from the library. */
+async function deleteSet(): Promise<void> {
+  const id = editingSetId;
+  if (!id || !window.confirm('Delete this set and all its questions?')) return;
+  if (await changeLibrary((library) => {
+    requireSet(library, id);
+    library.sets = library.sets.filter((set) => set.id !== id);
+  }, 'Set deleted.')) newSetName.focus();
+}
+
+/** Saves a new card or updates the existing card under the same ID. */
+async function saveCard(event: SubmitEvent): Promise<void> {
+  event.preventDefault();
+  const setId = editingSetId;
+  const questionId = editingQuestionId;
+  const prompt = promptInput.value.trim();
+  const answer = canonicalAnswer.value.trim();
+  const alternates = alternateAnswers.value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  if (await changeLibrary((library) => {
+    if (!prompt || !answer) throw new Error('Enter a question and a canonical answer.');
+    const set = requireSet(library, setId);
+    const card: Question = { id: questionId ?? newId(), type: 'recall', prompt, answers: [answer, ...alternates] };
+    if (questionId === null) {
+      set.questions.push(card);
+    } else {
+      const index = set.questions.findIndex(({ id }) => id === questionId);
+      if (index === -1) throw new Error('This question is no longer available.');
+      set.questions[index] = card;
+    }
+  }, questionId === null ? 'Question added.' : 'Question updated.')) {
+    if (editingSetId !== setId) return;
+    editQuestion();
+    renderEditor();
+    promptInput.focus();
+  }
+}
+
+/** Confirms removal of one card while leaving the other card IDs intact. */
+async function deleteQuestion(setId: string, question: Question): Promise<void> {
+  if (!window.confirm(`Delete “${question.prompt}”?`)) return;
+  if (await changeLibrary((library) => {
+    const set = requireSet(library, setId);
+    set.questions = set.questions.filter(({ id }) => id !== question.id);
+  }, 'Question deleted.')) {
+    if (editingQuestionId === question.id) editQuestion();
+    renderEditor();
+    editorHeading.focus();
+  }
+}
+
+/** Only an import into a new set needs a name. */
+function updateImportTarget(): void {
+  const newSet = importTarget.value === '';
+  importNameRow.hidden = !newSet;
+  importSetName.required = newSet;
+}
+
+/** Appends a validated TSV using fresh IDs for every imported card. */
 async function importSelectedFile(event: SubmitEvent): Promise<void> {
   event.preventDefault();
   const file = fileInput.files?.[0];
-  if (!file || submitButton.disabled) return;
+  if (!file || importButton.disabled) return;
 
-  const name = nameInput.value;
-  submitButton.disabled = true;
+  const targetId = importTarget.value;
+  const name = importSetName.value;
+  importButton.disabled = true;
   status.textContent = 'Reading file…';
   try {
     const text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
-    const set = parseQuestionSetTsv(text, name, newSetId());
-    if (!storage.saveCustomSet(set)) throw new Error('This browser could not save the set.');
-    status.textContent = `Saved “${set.name}” with ${set.questions.length} flashcard(s). Choose it from the game’s Question set menu.`;
-    form.reset();
+    const imported = parseQuestionSetTsv(text, targetId ? 'Existing set' : name, targetId || newId());
+    const questions = imported.questions.map((question) => ({ ...question, id: newId() }));
+    const count = questions.length;
+    if (await changeLibrary((library) => {
+      if (targetId) {
+        const set = requireSet(library, targetId);
+        set.questions = [...set.questions, ...questions];
+      } else {
+        library.sets.push({ ...imported, questions });
+      }
+    }, `Imported ${count} ${count === 1 ? 'flashcard' : 'flashcards'}.`)) {
+      importForm.reset();
+      updateImportTarget();
+      openEditor(imported.id);
+    }
   } catch (error) {
     status.textContent = error instanceof TypeError
       ? 'Choose a valid UTF-8 TSV file.'
       : error instanceof Error ? error.message : 'Could not read the file.';
   } finally {
-    submitButton.disabled = false;
+    importButton.disabled = false;
   }
 }
 
-form.addEventListener('submit', importSelectedFile);
+createForm.addEventListener('submit', createSet);
+renameForm.addEventListener('submit', renameSet);
+document.querySelector('#delete-set')!.addEventListener('click', deleteSet);
+questionForm.addEventListener('submit', saveCard);
+cancelQuestion.addEventListener('click', () => {
+  editQuestion();
+  promptInput.focus();
+});
+importTarget.addEventListener('change', updateImportTarget);
+importForm.addEventListener('submit', importSelectedFile);
+window.addEventListener('storage', renderLibrary);
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) {
+    renderLibrary();
+    renderEditor();
+  }
+});
+renderLibrary();

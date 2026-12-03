@@ -27,7 +27,7 @@ import { collectChest, defeatEnemy, movePlayer, unlockDoor, type MoveResult } fr
 import { Player } from './player.ts';
 import { QuizSession } from '../learning/quizSession.ts';
 import { ReviewRun } from '../learning/reviewRun.ts';
-import { mostMissedQuestions, type SetStats } from '../learning/stats.ts';
+import type { SetStats } from '../learning/stats.ts';
 import type { Rng } from '../shared/random.ts';
 import type { RunCheckpoint } from './runCheckpoint.ts';
 
@@ -74,8 +74,10 @@ export interface RunOptions {
   floors?: readonly FloorDefinition[];
   checkpoint?: RunCheckpoint;
   questionSet?: QuestionSet;
+  questionSets?: QuestionSet[];
   stats?: SetStats;
-  onProgress?: (stats: SetStats) => void;
+  statsBySet?: ReadonlyMap<string, SetStats>;
+  onProgress?: (stats: SetStats, setId: string) => void;
   /** Publishes a floor-entry snapshot, or null when the run ends. */
   onCheckpoint?: (mode: RunMode, checkpoint: RunCheckpoint | null) => void;
 }
@@ -106,7 +108,7 @@ export class Run {
   private currentFloorNumber = 1;
   private readonly rng: Rng;
   private readonly now?: () => number;
-  private readonly onProgress?: (stats: SetStats) => void;
+  private readonly onProgress?: RunOptions['onProgress'];
   private readonly onCheckpoint?: RunOptions['onCheckpoint'];
   private readonly floorOverrides?: readonly FloorDefinition[];
   private readonly debugFloors: Map<number, DebugFloorVisit> | null;
@@ -126,14 +128,16 @@ export class Run {
     this.now = options.now;
     this.onProgress = this.debug ? undefined : options.onProgress;
     this.onCheckpoint = this.debug ? undefined : options.onCheckpoint;
-    const questionSet = options.questionSet ?? SAMPLE_SET;
-    if (checkpoint && (checkpoint.setId ?? SAMPLE_SET.id) !== questionSet.id) {
+    const questionSets = checkpoint?.questionSets ?? options.questionSets ?? [options.questionSet ?? SAMPLE_SET];
+    if (checkpoint && !checkpoint.questionSets
+      && (questionSets.length !== 1 || (checkpoint.setId ?? SAMPLE_SET.id) !== questionSets[0]?.id)) {
       throw new Error('A run must resume with its original question set.');
     }
-    this.session = new QuizSession(questionSet, {
+    this.session = new QuizSession(structuredClone(questionSets), {
       rng: this.rng,
       now: this.now,
       stats: this.debug ? undefined : options.stats,
+      statsBySet: this.debug ? undefined : options.statsBySet,
       onProgress: this.onProgress,
     });
     this.currentFloorNumber = checkpoint?.floorNumber ?? 1;
@@ -179,7 +183,7 @@ export class Run {
   /** The ranked practice cards for a review enemy, if one is being fought. */
   get reviewEnemyQuestions(): Question[] | undefined {
     if (this.pending?.kind !== 'fight' || this.pending.target.role !== 'review') return undefined;
-    return mostMissedQuestions(this.session.questionSet, this.session.stats);
+    return this.session.mostMissedQuestions();
   }
 
   /** Arms or disarms a held item before the player sees the next question. */
@@ -349,7 +353,7 @@ export class Run {
     const isBossFloor = this.mode === 'endless'
       ? floorNumber % BOSS_FLOOR_INTERVAL === 0
       : floorNumber === this.totalFloors;
-    const includeReviewEnemies = mostMissedQuestions(this.session.questionSet, this.session.stats).length > 0;
+    const includeReviewEnemies = this.session.mostMissedQuestions().length > 0;
     const definition = this.floorOverrides?.[floorNumber - 1]
       ?? generateFloor(floorNumber, isBossFloor, this.rng, includeReviewEnemies);
     const floor = parseFloor(definition, ENEMY_LEGEND, { includeReviewEnemies });
@@ -363,7 +367,8 @@ export class Run {
     const { hp, maxHp, xp, streak, weapon, armor, inventory, doubleDownArmed } = this.player;
     return {
       mode: this.mode,
-      setId: this.session.questionSet.id,
+      setId: this.session.questionSets.length === 1 ? this.session.questionSet.id : undefined,
+      questionSets: [...this.session.questionSets],
       floorNumber: this.floorNumber,
       totalFloors: this.totalFloors,
       definition: { id: definition.id, map: [...definition.map] },
