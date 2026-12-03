@@ -20,7 +20,7 @@ import { ENEMY_LEGEND } from '../data/floors.ts';
 import { SAMPLE_SET } from '../data/sampleSet.ts';
 import { parseFloor, type Chest, type Direction, type Door, type Floor, type FloorDefinition, type FloorEnemy } from '../model/floor.ts';
 import { Armor, Powerup, Weapon } from '../model/gameObjects.ts';
-import type { Question } from '../model/question.ts';
+import type { Question, QuestionSet } from '../model/question.ts';
 import { resolveAnswer, type CombatResult } from './combat.ts';
 import { generateFloor } from './floorGeneration.ts';
 import { collectChest, defeatEnemy, movePlayer, unlockDoor, type MoveResult } from './movement.ts';
@@ -73,6 +73,7 @@ export interface RunOptions {
   /** Optional explicit layout sequence for a finite sprint. */
   floors?: readonly FloorDefinition[];
   checkpoint?: RunCheckpoint;
+  questionSet?: QuestionSet;
   stats?: SetStats;
   onProgress?: (stats: SetStats) => void;
   /** Publishes a floor-entry snapshot, or null when the run ends. */
@@ -125,7 +126,11 @@ export class Run {
     this.now = options.now;
     this.onProgress = this.debug ? undefined : options.onProgress;
     this.onCheckpoint = this.debug ? undefined : options.onCheckpoint;
-    this.session = new QuizSession(SAMPLE_SET, {
+    const questionSet = options.questionSet ?? SAMPLE_SET;
+    if (checkpoint && (checkpoint.setId ?? SAMPLE_SET.id) !== questionSet.id) {
+      throw new Error('A run must resume with its original question set.');
+    }
+    this.session = new QuizSession(questionSet, {
       rng: this.rng,
       now: this.now,
       stats: this.debug ? undefined : options.stats,
@@ -358,6 +363,7 @@ export class Run {
     const { hp, maxHp, xp, streak, weapon, armor, inventory, doubleDownArmed } = this.player;
     return {
       mode: this.mode,
+      setId: this.session.questionSet.id,
       floorNumber: this.floorNumber,
       totalFloors: this.totalFloors,
       definition: { id: definition.id, map: [...definition.map] },

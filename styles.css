@@ -23,6 +23,15 @@ body {
   text-align: center;
 }
 
+.menu-link {
+  color: inherit;
+}
+
+#question-set {
+  max-width: 100%;
+  font: inherit;
+}
+
 .mode-buttons {
   display: flex;
   justify-content: center;

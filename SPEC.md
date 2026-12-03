@@ -79,7 +79,7 @@ Each step gets its own tests (see Testing). After step 8, items from Later Addit
 - Dying should cost the player something (not decided what).
 - Persistent user upgrades, and the currency that pays for them.
 - Shops, potentially selling powerups or other items, when currency is added.
-- Custom question set input by the user.
+- Editing and deleting imported question sets.
 - Remaining fun elements: armor/weapon variety, more powerups, push-your-luck.
 - Half-grades produced by the game (for example, partial credit on typed answers).
 

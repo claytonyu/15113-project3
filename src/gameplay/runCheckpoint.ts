@@ -5,6 +5,8 @@ import type { RunMode } from './run.ts';
 
 export interface RunCheckpoint {
   mode: RunMode;
+  /** Older saves omit this field and use the bundled set. */
+  setId?: string;
   floorNumber: number;
   totalFloors: number | null;
   definition: FloorDefinition;

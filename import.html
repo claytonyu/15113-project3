@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Import flashcards</title>
+</head>
+<body>
+  <main>
+    <h1>Import flashcards</h1>
+    <p>Use a UTF-8 TSV file with one card per line and no header. Separate columns with tabs.</p>
+    <p>Columns in order: <code>recall</code>, question, answer, and any alternate answers.</p>
+    <p>Only <code>recall</code> is supported. Each field must fit on one line.</p>
+    <form id="import-form">
+      <p><label>Set name <input id="set-name" required></label></p>
+      <p><label>TSV file <input id="tsv-file" type="file" accept=".tsv,text/tab-separated-values" required></label></p>
+      <button type="submit">Import</button>
+    </form>
+    <p id="import-status" role="status"></p>
+    <p><a href="./index.html">Back to game</a></p>
+  </main>
+  <script type="module" src="/src/ui/importPage.ts"></script>
+</body>
+</html>

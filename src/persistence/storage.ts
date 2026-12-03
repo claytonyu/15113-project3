@@ -6,11 +6,13 @@ import type { RunCheckpoint } from '../gameplay/runCheckpoint.ts';
 import { ANSWER_FORMAT_ORDER, type AnswerFormat, type FormatProgress } from '../learning/formatProgress.ts';
 import { createSetStats, type AnswerLogEntry, type QuestionProgress, type SetStats } from '../learning/stats.ts';
 import { parseFloor } from '../model/floor.ts';
+import type { Question, QuestionSet } from '../model/question.ts';
 
 const STATS_KEY = 'dungeon-flashcards:stats:v2';
 const LEGACY_STATS_KEY = 'dungeon-flashcards:stats:v1';
 const LEGACY_TYPED_STREAK = 2;
 const RUN_KEY = 'dungeon-flashcards:run:v1:';
+const CUSTOM_SETS_KEY = 'dungeon-flashcards:custom-sets:v1';
 
 export type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
@@ -20,6 +22,25 @@ export class GameStorage {
   /** Accepts localStorage or a test substitute. */
   constructor(storage: KeyValueStorage | null) {
     this.storage = storage;
+  }
+
+  /** Loads the browser's imported decks, skipping unreadable entries. */
+  loadCustomSets(): QuestionSet[] {
+    const data = this.read(CUSTOM_SETS_KEY);
+    return Array.isArray(data) ? data.filter(isCustomSet) : [];
+  }
+
+  /** Adds a fresh deck without replacing an existing deck or its progress. */
+  saveCustomSet(set: QuestionSet): boolean {
+    try {
+      if (!this.storage || !isCustomSet(set)) return false;
+      const existing = this.loadCustomSets();
+      if (existing.some(({ id }) => id === set.id)) return false;
+      this.storage.setItem(CUSTOM_SETS_KEY, JSON.stringify([...existing, set]));
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   /** Loads just the selected mode's checkpoint and ignores unreadable data. */
@@ -77,6 +98,15 @@ export class GameStorage {
   }
 }
 
+/** Opens browser storage, which may be disabled in this browser. */
+export function openBrowserStorage(): GameStorage {
+  try {
+    return new GameStorage(window.localStorage);
+  } catch {
+    return new GameStorage(null);
+  }
+}
+
 /** Narrows a JSON object for field checks. */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -102,6 +132,23 @@ function isNamedItem(value: unknown): value is Record<string, unknown> {
   return isRecord(value) && typeof value.id === 'string' && typeof value.name === 'string';
 }
 
+/** Checks that a stored card can be asked and graded by the current game. */
+function isRecallQuestion(value: unknown): value is Question {
+  return isRecord(value) && value.type === 'recall' && typeof value.id === 'string' && value.id !== ''
+    && typeof value.prompt === 'string' && value.prompt.trim() !== ''
+    && Array.isArray(value.answers) && value.answers.length > 0
+    && value.answers.every((answer) => typeof answer === 'string' && answer.trim() !== '');
+}
+
+/** Checks stored deck contents, including uniqueness of IDs used by the scheduler. */
+function isCustomSet(value: unknown): value is QuestionSet {
+  return isRecord(value) && typeof value.id === 'string' && value.id !== ''
+    && typeof value.name === 'string' && value.name.trim() !== ''
+    && Array.isArray(value.questions) && value.questions.length > 0
+    && value.questions.every(isRecallQuestion)
+    && new Set(value.questions.map(({ id }) => id)).size === value.questions.length;
+}
+
 /** Keeps malformed equipment and player values out of a resumed run. */
 function isPlayer(value: unknown): boolean {
   if (!isRecord(value) || !isAmount(value.hp) || !isAmount(value.maxHp) || value.hp <= 0
@@ -117,6 +164,7 @@ function isPlayer(value: unknown): boolean {
 /** Validates the checkpoint independently of current generator sizes or RNG. */
 function isCheckpoint(value: unknown, mode: RunMode): value is RunCheckpoint {
   if (!isRecord(value) || value.mode !== mode || !isCount(value.floorNumber) || value.floorNumber < 1
+    || (value.setId !== undefined && (typeof value.setId !== 'string' || value.setId === ''))
     || !isCount(value.floorsCleared) || value.floorsCleared !== value.floorNumber - 1
     || !isCount(value.questionsAnswered) || !isCount(value.correctCount) || value.correctCount > value.questionsAnswered
     || !Array.isArray(value.missedQuestionIds) || !value.missedQuestionIds.every((id) => typeof id === 'string')

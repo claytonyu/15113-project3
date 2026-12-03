@@ -10,7 +10,11 @@
   <main id="app">
     <section id="title-screen" class="screen menu">
       <h1>Dungeon Flashcards</h1>
-      <p id="set-name"></p>
+      <p>
+        <label for="question-set">Question set</label>
+        <select id="question-set" autocomplete="off"></select>
+      </p>
+      <p><a class="menu-link" href="./import.html">Import flashcards</a></p>
       <div class="mode-buttons">
         <button type="button" id="start-sprint">Start study sprint</button>
         <button type="button" id="start-endless">Start endless run</button>

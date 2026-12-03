@@ -11,7 +11,8 @@ import type { RunCheckpoint } from './gameplay/runCheckpoint.ts';
 import type { ReviewRun } from './learning/reviewRun.ts';
 import type { SetStats } from './learning/stats.ts';
 import type { Direction } from './model/floor.ts';
-import { GameStorage } from './persistence/storage.ts';
+import type { QuestionSet } from './model/question.ts';
+import { openBrowserStorage } from './persistence/storage.ts';
 import { describeOutcome, exitLockedText, formatHp } from './ui/feedback.ts';
 import { MapView } from './ui/mapView.ts';
 import { askQuestion } from './ui/questionView.ts';
@@ -31,6 +32,7 @@ const dungeonScreen = getElement('dungeon-screen');
 const summaryScreen = getElement('summary-screen');
 const reviewScreen = getElement('review-screen');
 const statsScreen = getElement('stats-screen');
+const setPicker = getElement<HTMLSelectElement>('question-set');
 const sprintButton = getElement<HTMLButtonElement>('start-sprint');
 const endlessButton = getElement<HTMLButtonElement>('start-endless');
 const resumeButtons = {
@@ -55,13 +57,14 @@ const reviewProgress = getElement('review-progress');
 const reviewDebug = getElement('review-debug-controls');
 const message = getElement('message');
 const overlay = getElement('question-overlay');
-const storage = openStorage();
+const storage = openBrowserStorage();
 
 let run: Run | null = null;
 let cancelQuestionView: (() => void) | null = null;
 let activeReview: ReviewRun | null = null;
 let cancelReviewView: (() => void) | null = null;
-let stats: SetStats | undefined;
+let questionSets = [SAMPLE_SET];
+const statsBySet = new Map<string, SetStats>();
 let hasCheckpoint = false;
 
 const view = new MapView(getElement('map'), (tile) => {
@@ -96,18 +99,23 @@ function showScreen(screen: HTMLElement): void {
   }
 }
 
-/** Browsers may deny access to localStorage entirely. */
-function openStorage(): GameStorage {
-  try {
-    return new GameStorage(window.localStorage);
-  } catch {
-    return new GameStorage(null);
-  }
+/** Refreshes local imports while preserving the current selection when possible. */
+function refreshQuestionSets(): void {
+  const selectedId = setPicker.value;
+  questionSets = [SAMPLE_SET, ...storage.loadCustomSets()];
+  setPicker.replaceChildren(...questionSets.map((set) => new Option(set.name, set.id)));
+  if (questionSets.some(({ id }) => id === selectedId)) setPicker.value = selectedId;
 }
 
-/** Loads the set's saved progress once and keeps it available for this page. */
-function learningStats(): SetStats {
-  stats ??= storage.loadStats(SAMPLE_SET.id);
+/** Resolves the set selected for a new run or for the statistics screen. */
+function selectedSet(): QuestionSet {
+  return questionSets.find(({ id }) => id === setPicker.value) ?? SAMPLE_SET;
+}
+
+/** Loads saved progress once per set and keeps it available for this page. */
+function learningStats(setId: string): SetStats {
+  const stats = statsBySet.get(setId) ?? storage.loadStats(setId);
+  statsBySet.set(setId, stats);
   return stats;
 }
 
@@ -126,7 +134,10 @@ function refreshResumeButtons(): void {
     const saved = debugToggle.checked ? null : storage.loadCheckpoint(mode);
     const button = resumeButtons[mode];
     button.hidden = !saved;
-    if (saved) button.textContent = `Resume ${modeNames[mode]} · Floor ${saved.floorNumber}`;
+    if (saved) {
+      const set = questionSets.find(({ id }) => id === (saved.setId ?? SAMPLE_SET.id));
+      button.textContent = `Resume ${modeNames[mode]} · Floor ${saved.floorNumber} · ${set?.name ?? 'Set unavailable'}`;
+    }
   }
   const hide = resumeButtons.sprint.hidden && resumeButtons.endless.hidden;
   getElement('resume-buttons').hidden = hide;
@@ -145,24 +156,33 @@ function showTitle(): void {
 function startRun(mode: RunMode): void {
   if (!debugToggle.checked && storage.loadCheckpoint(mode)
     && !window.confirm(`Starting a new ${modeNames[mode]} replaces the saved one. Start a new run?`)) return;
-  openRun(mode);
+  openRun(mode, selectedSet());
 }
 
 /** Opens the chosen checkpoint if it is still available. */
 function resumeRun(mode: RunMode): void {
   const saved = debugToggle.checked ? null : storage.loadCheckpoint(mode);
-  if (saved) openRun(mode, saved);
-  else refreshResumeButtons();
+  if (!saved) {
+    refreshResumeButtons();
+    return;
+  }
+  const set = questionSets.find(({ id }) => id === (saved.setId ?? SAMPLE_SET.id));
+  if (!set) {
+    reportSaveFailure('The question set for this saved run is unavailable.');
+    return;
+  }
+  setPicker.value = set.id;
+  openRun(mode, set, saved);
 }
 
 /** Wires persistence only for normal runs, including their review sessions. */
-function openRun(mode: RunMode, checkpoint?: RunCheckpoint): void {
+function openRun(mode: RunMode, questionSet: QuestionSet, checkpoint?: RunCheckpoint): void {
   const debug = debugToggle.checked;
   hasCheckpoint = checkpoint !== undefined;
-  run = debug ? new Run({ mode, debug }) : new Run({
-    mode, checkpoint, stats: learningStats(),
+  run = debug ? new Run({ mode, debug, questionSet }) : new Run({
+    mode, checkpoint, questionSet, stats: learningStats(questionSet.id),
     onProgress: (progress) => {
-      if (!storage.saveStats(SAMPLE_SET.id, progress)) reportSaveFailure('Learning progress could not be saved in this browser.');
+      if (!storage.saveStats(questionSet.id, progress)) reportSaveFailure('Learning progress could not be saved in this browser.');
     },
     onCheckpoint: (mode, saved) => {
       const written = storage.saveCheckpoint(mode, saved);
@@ -405,7 +425,8 @@ resumeButtons.sprint.addEventListener('click', () => resumeRun('sprint'));
 resumeButtons.endless.addEventListener('click', () => resumeRun('endless'));
 debugToggle.addEventListener('change', refreshResumeButtons);
 getElement('open-stats').addEventListener('click', () => {
-  renderStats(getElement('statistics'), SAMPLE_SET, learningStats());
+  const set = selectedSet();
+  renderStats(getElement('statistics'), set, learningStats(set.id));
   showScreen(statsScreen);
   getElement('leave-stats').focus();
 });
@@ -449,5 +470,10 @@ endButton.addEventListener('click', () => {
 backButton.addEventListener('click', showTitle);
 
 document.getElementById('app')?.style.setProperty('--min-tap', `${MIN_TAP_TARGET_PX}px`);
-getElement('set-name').textContent = `Question set: ${SAMPLE_SET.name}`;
+window.addEventListener('pageshow', (event) => {
+  if (!event.persisted) return;
+  refreshQuestionSets();
+  refreshResumeButtons();
+});
+refreshQuestionSets();
 showTitle();

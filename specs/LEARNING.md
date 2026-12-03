@@ -56,8 +56,10 @@ A question set has an `id`, a `name`, and a list of `questions`. The bundled sam
 - Keep special review pools. A review enemy draws from missed cards and multiplies their performance weights by (1 + `SR_REVIEW_RANK_BONUS` / rank), starting ranked positions at 1. Post-loss review draws from cards that still need correct answers. Apply the same no-repeat rule within each eligible pool.
 
 ## Custom Flashcard Sets
-- v1: a single bundled sample set. No custom input yet.
-- Later: creation method (paste text, CSV, form), import format, validation (empty fields, too few cards), edit and delete.
+- The title screen lets players choose the bundled sample set or an imported set. Start and resume each run with one set. Learning progress is tracked per set.
+- The Import flashcards page accepts a set name and a UTF-8 TSV file with one question per row and no header. Columns are question type, question, canonical answer, then any alternate answers.
+- The supported type is `recall`. The `explain` type is reserved for future AI grading. Import requires at least one row, rejects empty required fields or alternate answers, and reports invalid rows by line number. Blank lines are skipped.
+- Save a set in browser localStorage after the entire file passes validation. Every imported set has its own ID. Literal tabs and line breaks separate fields and rows.
 
 ## Statistics
 - Keep track of the number of times each question was shown, if the answer was correct or not, and response times.
