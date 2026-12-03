@@ -20,7 +20,7 @@ import { describeOutcome, exitLockedText, formatHp } from './ui/feedback.ts';
 import { MapView } from './ui/mapView.ts';
 import { askQuestion } from './ui/questionView.ts';
 import { renderStats } from './ui/statsView.ts';
-import { paint } from './ui/skin/assets.ts';
+import { paint, type ArtKey } from './ui/skin/assets.ts';
 import { challengeCue, GameCues, outcomeCue } from './ui/skin/cues.ts';
 import { combatImpacts, healthPopup } from './ui/skin/impacts.ts';
 
@@ -99,8 +99,8 @@ const view = new MapView(getElement('map'), (tile) => {
   }
 });
 view.watchCover(overlay);
-const doubleDownButton = makePowerupButton('double-down', toggleDoubleDown);
-const potionButton = makePowerupButton('healing-potion', usePotion);
+const doubleDownButton = makePowerupButton('double-down', 'doubleDown', toggleDoubleDown);
+const potionButton = makePowerupButton('healing-potion', 'healingPotion', usePotion);
 
 /** Keeps the title and dungeon sound controls in sync. */
 function updateSoundButtons(): void {
@@ -111,13 +111,14 @@ function updateSoundButtons(): void {
 }
 
 /** Adds an icon-only powerup control to the map overlay. */
-function makePowerupButton(icon: string, onClick: () => void): HTMLButtonElement {
+function makePowerupButton(icon: string, art: ArtKey, onClick: () => void): HTMLButtonElement {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = `powerup-button powerup-button--${icon}`;
   button.hidden = true;
   const image = document.createElement('span');
   image.className = 'powerup-icon';
+  paint(image, art);
   image.setAttribute('aria-hidden', 'true');
   const count = document.createElement('span');
   count.className = 'powerup-count';

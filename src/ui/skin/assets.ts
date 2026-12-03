@@ -19,6 +19,8 @@ export const art = {
   chest: new URL('./media/tile_0089.png', import.meta.url).href,
   hero: new URL('./media/tile_0097.png', import.meta.url).href,
   crest: new URL('./media/tile_0102.png', import.meta.url).href,
+  doubleDown: new URL('./media/powerup-double-down.png', import.meta.url).href,
+  healingPotion: new URL('./media/tile_0115.png', import.meta.url).href,
 };
 
 /** Sprite keys are named in the enemy definitions, independent of their combat stats. */
