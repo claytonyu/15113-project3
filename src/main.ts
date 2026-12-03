@@ -13,7 +13,8 @@ import type { RunCheckpoint } from './gameplay/runCheckpoint.ts';
 import type { ReviewRun } from './learning/reviewRun.ts';
 import type { SetStats } from './learning/stats.ts';
 import type { Direction } from './model/floor.ts';
-import { GameStorage } from './persistence/storage.ts';
+import type { QuestionSet } from './model/question.ts';
+import { openBrowserStorage } from './persistence/storage.ts';
 import { Announcements } from './ui/announcements.ts';
 import { describeOutcome, exitLockedText, formatHp } from './ui/feedback.ts';
 import { MapView } from './ui/mapView.ts';
@@ -37,6 +38,8 @@ const dungeonScreen = getElement('dungeon-screen');
 const summaryScreen = getElement('summary-screen');
 const reviewScreen = getElement('review-screen');
 const statsScreen = getElement('stats-screen');
+const statsSetPicker = getElement<HTMLSelectElement>('stats-set');
+const statsButton = getElement<HTMLButtonElement>('open-stats');
 const sprintButton = getElement<HTMLButtonElement>('start-sprint');
 const endlessButton = getElement<HTMLButtonElement>('start-endless');
 const resumeButtons = {
@@ -70,13 +73,15 @@ const movementHint = getElement('movement-hint');
 const announcements = new Announcements(getElement('dungeon-banner'), getElement('banner-title'), getElement('banner-detail'));
 const soundButtons = [getElement<HTMLButtonElement>('title-sound'), getElement<HTMLButtonElement>('run-sound')];
 const cues = new GameCues();
-const storage = openStorage();
+const storage = openBrowserStorage();
 
 let run: Run | null = null;
 let cancelQuestionView: (() => void) | null = null;
 let activeReview: ReviewRun | null = null;
 let cancelReviewView: (() => void) | null = null;
-let stats: SetStats | undefined;
+let questionSets: QuestionSet[] = [];
+let selectedSets: QuestionSet[] = [];
+const statsBySet = new Map<string, SetStats>();
 let hasCheckpoint = false;
 let presentingOutcome = false;
 const facedChallenges = new WeakSet<object>();
@@ -156,18 +161,34 @@ function announceFloor(active: Run): void {
   announcements.show('floor', `Floor ${active.floorNumber}${boss}`, floorObjective(active));
 }
 
-/** Browsers may deny access to localStorage entirely. */
-function openStorage(): GameStorage {
-  try {
-    return new GameStorage(window.localStorage);
-  } catch {
-    return new GameStorage(null);
-  }
+/** Applies the library's saved selection to new runs and the available statistics. */
+function refreshQuestionSets(): void {
+  const library = storage.loadQuestionLibrary();
+  questionSets = library.sets;
+  const selectedIds = new Set(library.selectedIds);
+  selectedSets = questionSets.filter(({ id }) => selectedIds.has(id));
+  const canStart = selectedSets.length > 0;
+  getElement('chosen-sets').textContent = canStart
+    ? `Selected sets: ${selectedSets.map(({ name }) => name).join(', ')}`
+    : 'Select at least one set with flashcards to start a new run.';
+  sprintButton.disabled = endlessButton.disabled = !canStart;
+  statsButton.disabled = questionSets.length === 0;
+  const statsSetId = statsSetPicker.value || selectedSets[0]?.id;
+  statsSetPicker.replaceChildren(...questionSets.map((set) => new Option(set.name, set.id)));
+  if (statsSetId && questionSets.some(({ id }) => id === statsSetId)) statsSetPicker.value = statsSetId;
 }
 
-/** Loads the set's saved progress once and keeps it available for this page. */
-function learningStats(): SetStats {
-  stats ??= storage.loadStats(SAMPLE_SET.id);
+/** Resolves the original card pool, including checkpoints written before snapshots. */
+function savedQuestionSets(checkpoint: RunCheckpoint): QuestionSet[] {
+  if (checkpoint.questionSets) return checkpoint.questionSets;
+  const set = questionSets.find(({ id }) => id === (checkpoint.setId ?? SAMPLE_SET.id));
+  return set?.questions.length ? [set] : [];
+}
+
+/** Loads saved progress once per set and keeps it available for this page. */
+function learningStats(setId: string): SetStats {
+  const stats = statsBySet.get(setId) ?? storage.loadStats(setId);
+  statsBySet.set(setId, stats);
   return stats;
 }
 
@@ -186,7 +207,11 @@ function refreshResumeButtons(): void {
     const saved = debugToggle.checked ? null : storage.loadCheckpoint(mode);
     const button = resumeButtons[mode];
     button.hidden = !saved;
-    if (saved) button.textContent = `Resume ${modeNames[mode]} · Floor ${saved.floorNumber}`;
+    if (saved) {
+      const sets = savedQuestionSets(saved);
+      const label = sets.length > 1 ? `${sets.length} sets` : sets[0]?.name ?? 'Set unavailable';
+      button.textContent = `Resume ${modeNames[mode]} · Floor ${saved.floorNumber} · ${label}`;
+    }
   }
   const hide = resumeButtons.sprint.hidden && resumeButtons.endless.hidden;
   getElement('resume-buttons').hidden = hide;
@@ -198,31 +223,42 @@ function showTitle(): void {
   run = null;
   refreshResumeButtons();
   showScreen(titleScreen);
-  sprintButton.focus();
+  (sprintButton.disabled ? getElement('manage-sets') : sprintButton).focus();
 }
 
 /** Starts fresh after asking before an existing checkpoint would be replaced. */
 function startRun(mode: RunMode): void {
+  refreshQuestionSets();
+  if (selectedSets.length === 0) return;
   if (!debugToggle.checked && storage.loadCheckpoint(mode)
     && !window.confirm(`Starting a new ${modeNames[mode]} replaces the saved one. Start a new run?`)) return;
-  openRun(mode);
+  openRun(mode, selectedSets);
 }
 
 /** Opens the chosen checkpoint if it is still available. */
 function resumeRun(mode: RunMode): void {
   const saved = debugToggle.checked ? null : storage.loadCheckpoint(mode);
-  if (saved) openRun(mode, saved);
-  else refreshResumeButtons();
+  if (!saved) {
+    refreshResumeButtons();
+    return;
+  }
+  const sets = savedQuestionSets(saved);
+  if (sets.length === 0) {
+    reportSaveFailure('The question set for this saved run is unavailable.');
+    return;
+  }
+  openRun(mode, sets, saved);
 }
 
 /** Wires persistence only for normal runs, including their review sessions. */
-function openRun(mode: RunMode, checkpoint?: RunCheckpoint): void {
+function openRun(mode: RunMode, questionSets: QuestionSet[], checkpoint?: RunCheckpoint): void {
   const debug = debugToggle.checked;
   hasCheckpoint = checkpoint !== undefined;
-  run = debug ? new Run({ mode, debug }) : new Run({
-    mode, checkpoint, stats: learningStats(),
-    onProgress: (progress) => {
-      if (!storage.saveStats(SAMPLE_SET.id, progress)) reportSaveFailure('Learning progress could not be saved in this browser.');
+  run = debug ? new Run({ mode, debug, questionSets }) : new Run({
+    mode, checkpoint, questionSets,
+    statsBySet: new Map(questionSets.map(({ id }) => [id, learningStats(id)])),
+    onProgress: (progress, setId) => {
+      if (!storage.saveStats(setId, progress)) reportSaveFailure('Learning progress could not be saved in this browser.');
     },
     onCheckpoint: (mode, saved) => {
       const written = storage.saveCheckpoint(mode, saved);
@@ -590,8 +626,16 @@ endlessButton.addEventListener('click', () => startRun('endless'));
 resumeButtons.sprint.addEventListener('click', () => resumeRun('sprint'));
 resumeButtons.endless.addEventListener('click', () => resumeRun('endless'));
 debugToggle.addEventListener('change', refreshResumeButtons);
-getElement('open-stats').addEventListener('click', () => {
-  renderStats(getElement('statistics'), SAMPLE_SET, learningStats());
+/** Displays the history of a source set independently of the active run selection. */
+function showSelectedStats(): void {
+  const set = questionSets.find(({ id }) => id === statsSetPicker.value);
+  if (!set) return;
+  renderStats(getElement('statistics'), set, learningStats(set.id));
+}
+
+statsSetPicker.addEventListener('change', showSelectedStats);
+statsButton.addEventListener('click', () => {
+  showSelectedStats();
   showScreen(statsScreen);
   getElement('leave-stats').focus();
 });
@@ -643,6 +687,11 @@ for (const button of soundButtons) {
 document.getElementById('app')?.style.setProperty('--min-tap', `${MIN_TAP_TARGET_PX}px`);
 paint(getElement('title-crest'), 'crest');
 updateSoundButtons();
-getElement('set-name').textContent = `Question set: ${SAMPLE_SET.name}`;
 getElement('run-guide').textContent = `Study sprint: defeat the boss on floor ${SPRINT_FLOORS}. Endless: see how far you can descend.`;
+window.addEventListener('pageshow', (event) => {
+  if (!event.persisted) return;
+  refreshQuestionSets();
+  refreshResumeButtons();
+});
+refreshQuestionSets();
 showTitle();

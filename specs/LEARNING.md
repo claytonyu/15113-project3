@@ -11,7 +11,7 @@ Contents:
 
 ## Question Storage Format
 Each question should be in a standard format, with these fields:
-- `id`: a unique question ID. Logs, statistics, and scheduling refer to questions by this ID, never by prompt text.
+- `id`: a question ID unique within its set. When working across sets, use the set ID and question ID together. Logs, statistics, and scheduling identify cards by ID.
 - `prompt`: the question text.
 - `answers`: a list of accepted answers (the first is the canonical one shown when revealing the answer).
 - `distractors` (optional, may be added later): wrong options for multiple choice. Until then, distractors come from other questions' answers in the same set.
@@ -40,7 +40,7 @@ A question set has an `id`, a `name`, and a list of `questions`. The bundled sam
 - Wrong-answer consequence: the player loses HP, scaled with depth. The correct answer is revealed.
   - Doors, exits, and chests cost no HP. The player can keep trying until they succeed or walk away.
 - Retries: the next attempt at the same enemy, door, or exit asks a different question if possible. The quiz session tracks this, not the combat system.
-  - Proposed: the session never asks the question just asked when the set has another, which covers retries without the caller saying which interaction it is.
+  - Proposed: the session skips the card just asked whenever another card is eligible, including on retries.
 - Mobile: when the keyboard is open, the question is displayed above the keyboard.
 - Timing: response time is only recorded. It does not affect rewards or penalties.
   - Proposed: measured from when the question is shown until the answer is submitted (time on the reveal screen is not counted).
@@ -48,21 +48,26 @@ A question set has an `id`, a `name`, and a list of `questions`. The bundled sam
 - All grades are binary (right or wrong) for now.
 
 ## Spaced Repetition
-- Draw from the eligible cards in the chosen question set. Exclude the last card when another eligible card exists. A single eligible card can repeat.
+- Draw from one combined pool of eligible cards across the sets chosen for the run. Use each card's learning history from its own set. Exclude the last card when another eligible card exists. A single eligible card can repeat.
 - Every eligible card has a positive chance of selection. Normalize performance and coverage weights separately, then combine them in one random draw. Performance gets `SR_PERFORMANCE_SHARE` of the probability and coverage gets the rest.
   - Smoothed miss rate is (misses at the current format + `SR_PRIOR_MISSES`) divided by (attempts at that format + `SR_PRIOR_ATTEMPTS`). Performance weight starts at 1 and adds that miss rate times `SR_MISS_RATE_WEIGHT`, divided by (1 + overall correct streak × `SR_STREAK_DAMPING`). Add `SR_LAST_MISS_BONUS` when the last answer was wrong, even if it moved the card to an easier format.
-  - Coverage weight is `SR_UNSEEN_WEIGHT` for an unseen card. Otherwise it is 1 plus the number of confirmed encounters since the card last appeared divided by the size of the study set. Cap the bonus at `SR_COVERAGE_BONUS_CAP`. Elapsed time and response time do not enter the draw.
+  - Coverage weight is `SR_UNSEEN_WEIGHT` for an unseen card. Otherwise it is 1 plus the number of confirmed encounters in the card's own set since it last appeared divided by the size of that set in the run's saved question pool. Cap the bonus at `SR_COVERAGE_BONUS_CAP`. Elapsed time and response time do not enter the draw.
 - The draw and the format choice are separate. The draw uses answer history and spacing. The format comes from the card's position in the ordered ladder.
 - Keep special review pools. A review enemy draws from missed cards and multiplies their performance weights by (1 + `SR_REVIEW_RANK_BONUS` / rank), starting ranked positions at 1. Post-loss review draws from cards that still need correct answers. Apply the same no-repeat rule within each eligible pool.
 
 ## Custom Flashcard Sets
-- v1: a single bundled sample set. No custom input yet.
-- Later: creation method (paste text, CSV, form), import format, validation (empty fields, too few cards), edit and delete.
+- Open a separate question-set management page from the main game page. Users can create, view, rename, and delete sets. Within a set, they can create, view, edit, and delete questions, including editing the canonical answer and any alternate accepted answers.
+- The bundled sample set is initially selected and can be managed like any other set.
+- Users can import questions from a UTF-8 TSV file into a new or existing set. Use one question per row and no header. Columns are question type, question, canonical answer, then any alternate answers.
+- The supported type is `recall`. The `explain` type is reserved for future AI grading. Import requires at least one row and reports invalid rows by line number. Blank lines and trailing blank alternate-answer cells are skipped. Required fields and cells between alternate answers must contain a value.
+- Save sets and selection in browser localStorage. Apply an import only after the entire file passes validation. The game assigns IDs internally. Editing or reordering a card preserves its ID and learning progress. Creating a new card always assigns a fresh ID. Literal tabs and line breaks separate fields and rows in TSV imports.
+- Select or deselect sets independently on the management page. The selection can include any combination of nonempty sets, up to all available sets. Users may save empty sets while editing. Disable starting a new run and explain how to choose a set if the selection contains no playable sets.
+- Returning to the main game page applies the saved selection to the next new run. Capture the selected sets and their question contents when a run starts. A paused run resumes with that saved pool even if its sets or cards were later edited, deleted, or deselected. Before changing the library, upgrade existing single-set checkpoints to capture their original set.
 
 ## Statistics
 - Keep track of the number of times each question was shown, if the answer was correct or not, and response times.
 - Also track the order of encounters shown to the user.
-- Statistics include each question's progress, so progress carries over between runs. Store it as compactly as possible: one localStorage entry with a version number in its key, holding per question set:
+- Statistics include each question's progress, so progress carries over between runs and across different selections of sets. Attribute each answer to the card's own set. Store statistics as compactly as possible: one localStorage entry with a version number in its key, holding per question set:
   - Save when an answer is confirmed in a normal dungeon or post-loss review. Both modes share these statistics. Debug runs use separate in-memory statistics.
   - Overall progress per question ID: `[shown, wrong, streak, lastSeen]`. `lastSeen` is the encounter number of the last confirmed answer. The overall streak stays available across format changes.
     - Proposed: encounters are numbered from 1 and counted when the answer is confirmed, so `lastSeen` 0 means never asked.

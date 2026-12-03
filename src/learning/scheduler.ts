@@ -19,6 +19,8 @@ interface SelectionOptions {
   deckSize?: number;
   /** Apply a soft preference to an already ranked review pool. */
   preferRank?: boolean;
+  /** Source-set history and size when the pool contains cards from multiple sets. */
+  sourceFor?: (card: Question) => { stats: SetStats; questionId: string; deckSize: number };
 }
 
 /** Boosts practice at the current format and gives a recently missed card a second chance. */
@@ -43,18 +45,21 @@ function coverageWeight(stats: SetStats, questionId: string, deckSize: number): 
 export function questionProbabilities(
   questions: readonly Question[],
   stats: SetStats,
-  { deckSize = questions.length, preferRank = false }: SelectionOptions = {},
+  { deckSize = questions.length, preferRank = false, sourceFor }: SelectionOptions = {},
 ): number[] {
-  const performance = questions.map((card, index) => {
+  const weights = questions.map((card, index) => {
+    const source = sourceFor?.(card) ?? { stats, questionId: card.id, deckSize };
     const rankWeight = preferRank ? 1 + SR_REVIEW_RANK_BONUS / (index + 1) : 1;
-    return performanceWeight(stats, card.id) * rankWeight;
+    return {
+      performance: performanceWeight(source.stats, source.questionId) * rankWeight,
+      coverage: coverageWeight(source.stats, source.questionId, source.deckSize),
+    };
   });
-  const coverage = questions.map((card) => coverageWeight(stats, card.id, deckSize));
-  const performanceTotal = performance.reduce((sum, weight) => sum + weight, 0);
-  const coverageTotal = coverage.reduce((sum, weight) => sum + weight, 0);
-  return performance.map((weight, index) =>
-    SR_PERFORMANCE_SHARE * weight / performanceTotal
-      + (1 - SR_PERFORMANCE_SHARE) * coverage[index]! / coverageTotal);
+  const performanceTotal = weights.reduce((sum, weight) => sum + weight.performance, 0);
+  const coverageTotal = weights.reduce((sum, weight) => sum + weight.coverage, 0);
+  return weights.map(({ performance, coverage }) =>
+    SR_PERFORMANCE_SHARE * performance / performanceTotal
+      + (1 - SR_PERFORMANCE_SHARE) * coverage / coverageTotal);
 }
 
 /**

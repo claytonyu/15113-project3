@@ -3,6 +3,8 @@
  */
 
 export interface Question {
+  /** Imported recall cards declare their type. Bundled cards default to recall. */
+  type?: 'recall';
   /** Unique ID. Logs, statistics, and scheduling refer to questions by this, never by prompt text. */
   id: string;
   prompt: string;

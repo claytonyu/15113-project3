@@ -50,8 +50,16 @@ export function schedulingFor(stats: SetStats, questionId: string): FormatProgre
 
 /** Ranks missed cards by total misses, then by the fraction of answers missed. */
 export function mostMissedQuestions(set: QuestionSet, stats: SetStats): Question[] {
-  return set.questions
-    .map((question) => ({ question, progress: progressFor(stats, question.id) }))
+  return rankMissedQuestions(set.questions, (question) => progressFor(stats, question.id));
+}
+
+/** Ranks a pooled list using the supplied source-set progress for each card. */
+export function rankMissedQuestions(
+  questions: readonly Question[],
+  getProgress: (question: Question) => QuestionProgress,
+): Question[] {
+  return questions
+    .map((question) => ({ question, progress: getProgress(question) }))
     .filter(({ progress }) => progress[1] > 0)
     .sort(({ progress: [shownA, wrongA] }, { progress: [shownB, wrongB] }) =>
       wrongB - wrongA || wrongB / shownB - wrongA / shownA)

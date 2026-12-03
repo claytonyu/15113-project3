@@ -14,7 +14,7 @@ Contents:
 - Two main modes: study sprint and endless.
   - Study sprint: Something like 5-10 floors per "run" (`SPRINT_FLOORS`). Total of 15 minutes per run (`RUN_TARGET_MINUTES`)
     - This is a limited-floor challenge. The dungeon is random: not preset, not seeded, not shared between players.
-    - Questions come from a chosen question set.
+    - A new run draws from all sets selected on the question-set management page. Resuming uses the question pool saved when that run started.
   - Endless: Endless levels. A boss appears every `BOSS_FLOOR_INTERVAL` floors.
   - In either mode, the player can voluntarily end the run at any point. Running out of health also ends the run, including in endless mode.
 - Bumping an enemy, unlocked exit, locked door, or unopened chest opens a question. These interactions are turn-based.
