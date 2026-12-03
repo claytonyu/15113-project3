@@ -3,7 +3,7 @@
  * (LEARNING.md > Statistics). Everything here is plain JSON-ready data, in the
  * compact tuple shapes the spec gives, so saving (step 7) can store it as is.
  */
-import { ANSWER_LOG_MAX, CORRECT_TO_TYPED } from '../config.ts';
+import { ANSWER_LOG_MAX, CORRECT_TO_TYPED, STATS_GRAPH_WINDOW } from '../config.ts';
 import type { Question, QuestionSet } from '../model/question.ts';
 
 /**
@@ -14,6 +14,12 @@ export type QuestionProgress = [shown: number, wrong: number, streak: number, la
 
 /** [questionId, correct, responseMs] for one confirmed encounter. */
 export type AnswerLogEntry = [questionId: string, correct: boolean, responseMs: number];
+
+export interface AccuracyPoint {
+  encounterNumber: number;
+  grade: number;
+  average: number;
+}
 
 /** Everything recorded for one question set. */
 export interface SetStats {
@@ -44,6 +50,23 @@ export function mostMissedQuestions(set: QuestionSet, stats: SetStats): Question
     .sort(({ progress: [shownA, wrongA] }, { progress: [shownB, wrongB] }) =>
       wrongB - wrongA || wrongB / shownB - wrongA / shownA)
     .map(({ question }) => question);
+}
+
+/** Returns globally numbered grades and their running average within the visible window. */
+export function recentAccuracy(
+  log: ReadonlyArray<readonly [string, boolean | number, number]>,
+  encounterCount: number,
+  windowSize = STATS_GRAPH_WINDOW,
+): AccuracyPoint[] {
+  if (windowSize <= 0) return [];
+  const visible = log.slice(-windowSize);
+  const first = encounterCount - visible.length + 1;
+  let total = 0;
+  return visible.map(([, answer], index) => {
+    const grade = Number(answer);
+    total += grade;
+    return { encounterNumber: first + index, grade, average: total / (index + 1) };
+  });
 }
 
 /** Typed once the question has CORRECT_TO_TYPED correct answers in a row. */

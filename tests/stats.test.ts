@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ANSWER_LOG_MAX, CORRECT_TO_TYPED } from '../src/config.ts';
-import { createSetStats, formatFor, progressFor, recordEncounter } from '../src/learning/stats.ts';
+import { ANSWER_LOG_MAX, CORRECT_TO_TYPED, STATS_GRAPH_WINDOW } from '../src/config.ts';
+import { createSetStats, formatFor, progressFor, recentAccuracy, recordEncounter } from '../src/learning/stats.ts';
 
 test('new stats are empty and unseen questions get the default progress', () => {
   const stats = createSetStats();
@@ -68,4 +68,22 @@ test('stats survive a JSON round trip unchanged', () => {
   recordEncounter(stats, 'a', true, 500);
   recordEncounter(stats, 'b', false, 900);
   assert.deepEqual(JSON.parse(JSON.stringify(stats)), stats);
+});
+
+test('the recent graph keeps global encounter numbers after log truncation', () => {
+  const stats = createSetStats();
+  const encounters = ANSWER_LOG_MAX + 4;
+  for (let i = 0; i < encounters; i++) recordEncounter(stats, 'a', i % 2 === 0, 1);
+  const points = recentAccuracy(stats.log, stats.encounterCount);
+  assert.equal(points.length, STATS_GRAPH_WINDOW);
+  assert.equal(points[0]?.encounterNumber, encounters - STATS_GRAPH_WINDOW + 1);
+  assert.deepEqual(points.at(-1), { encounterNumber: encounters, grade: 0, average: 0.5 });
+});
+
+test('accuracy averages the visible grades and supports intermediate scores', () => {
+  assert.deepEqual(recentAccuracy([['a', 1, 0], ['b', false, 0], ['c', 0.5, 0]], 12, 2), [
+    { encounterNumber: 11, grade: 0, average: 0 },
+    { encounterNumber: 12, grade: 0.5, average: 0.25 },
+  ]);
+  assert.deepEqual(recentAccuracy([], 0), []);
 });

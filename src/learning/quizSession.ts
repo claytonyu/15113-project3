@@ -48,6 +48,8 @@ export interface QuizSessionOptions {
   now?: () => number;
   /** Existing progress for this set. Updated in place as answers are confirmed. */
   stats?: SetStats;
+  /** Publishes progress only after a confirmed answer. */
+  onProgress?: (stats: SetStats) => void;
 }
 
 export class QuizSession {
@@ -55,6 +57,7 @@ export class QuizSession {
   readonly stats: SetStats;
   private readonly rng: Rng;
   private readonly now: () => number;
+  private readonly onProgress?: (stats: SetStats) => void;
   /** The question being asked, from `next` until `confirm`. */
   current: AskedQuestion | null = null;
   pendingResult: AnswerResult | null = null;
@@ -74,6 +77,7 @@ export class QuizSession {
     this.rng = options.rng ?? Math.random;
     this.now = options.now ?? Date.now;
     this.stats = options.stats ?? createSetStats();
+    this.onProgress = options.onProgress;
   }
 
   /** Picks the next question and starts its response timer. */
@@ -147,6 +151,7 @@ export class QuizSession {
     this.lastQuestionId = result.questionId;
     this.pendingResult = null;
     this.current = null;
+    this.onProgress?.(this.stats);
     return { ...result };
   }
 

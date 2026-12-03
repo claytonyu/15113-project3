@@ -1,17 +1,21 @@
 /**
- * Browser entry point: the title, dungeon, and run summary screens around one
- * Run (src/gameplay/run.ts). Display and input only; the rules live in src/gameplay and src/learning.
+ * Browser entry point for the dungeon screens and local persistence.
+ * Gameplay and learning rules live in src/gameplay and src/learning.
  * Questions open over the map with the reusable src/ui/questionView.ts.
  */
 import { DOUBLE_DOWN_KEY, MIN_TAP_TARGET_PX, POWERUP_DEFINITIONS, XP_PER_LEVEL } from './config.ts';
 import { SAMPLE_SET } from './data/sampleSet.ts';
 import { keyToDirection, tapToDirection } from './gameplay/input.ts';
 import { Run, type AnswerOutcome, type FloorOffset, type RunMode } from './gameplay/run.ts';
+import type { RunCheckpoint } from './gameplay/runCheckpoint.ts';
 import type { ReviewRun } from './learning/reviewRun.ts';
+import type { SetStats } from './learning/stats.ts';
 import type { Direction } from './model/floor.ts';
+import { GameStorage } from './persistence/storage.ts';
 import { describeOutcome, exitLockedText, formatHp } from './ui/feedback.ts';
 import { MapView } from './ui/mapView.ts';
 import { askQuestion } from './ui/questionView.ts';
+import { renderStats } from './ui/statsView.ts';
 
 /** Looks up an element from index.html, failing loudly if the page and code disagree. */
 function getElement<T extends HTMLElement = HTMLElement>(id: string): T {
@@ -26,8 +30,15 @@ const titleScreen = getElement('title-screen');
 const dungeonScreen = getElement('dungeon-screen');
 const summaryScreen = getElement('summary-screen');
 const reviewScreen = getElement('review-screen');
+const statsScreen = getElement('stats-screen');
 const sprintButton = getElement<HTMLButtonElement>('start-sprint');
 const endlessButton = getElement<HTMLButtonElement>('start-endless');
+const resumeButtons = {
+  sprint: getElement<HTMLButtonElement>('resume-sprint'),
+  endless: getElement<HTMLButtonElement>('resume-endless'),
+};
+const modeNames = { sprint: 'study sprint', endless: 'endless run' };
+const pauseButton = getElement<HTMLButtonElement>('pause-run');
 const endButton = getElement<HTMLButtonElement>('end-run');
 const debugToggle = getElement<HTMLInputElement>('debug-mode');
 const debugFloorControls = getElement('debug-floor-controls');
@@ -44,11 +55,14 @@ const reviewProgress = getElement('review-progress');
 const reviewDebug = getElement('review-debug-controls');
 const message = getElement('message');
 const overlay = getElement('question-overlay');
+const storage = openStorage();
 
 let run: Run | null = null;
 let cancelQuestionView: (() => void) | null = null;
 let activeReview: ReviewRun | null = null;
 let cancelReviewView: (() => void) | null = null;
+let stats: SetStats | undefined;
+let hasCheckpoint = false;
 
 const view = new MapView(getElement('map'), (tile) => {
   const active = movableRun();
@@ -75,19 +89,92 @@ function movableRun(): Run | null {
   return run && run.status === 'playing' && !run.pending ? run : null;
 }
 
-/** Switches between the title, dungeon and summary screens. */
+/** Switches between the game's screens. */
 function showScreen(screen: HTMLElement): void {
-  for (const each of [titleScreen, dungeonScreen, summaryScreen, reviewScreen]) {
+  for (const each of [titleScreen, dungeonScreen, summaryScreen, reviewScreen, statsScreen]) {
     each.hidden = each !== screen;
   }
 }
 
-/** Starts a fresh study sprint or endless run from the title screen. */
+/** Browsers may deny access to localStorage entirely. */
+function openStorage(): GameStorage {
+  try {
+    return new GameStorage(window.localStorage);
+  } catch {
+    return new GameStorage(null);
+  }
+}
+
+/** Loads the set's saved progress once and keeps it available for this page. */
+function learningStats(): SetStats {
+  stats ??= storage.loadStats(SAMPLE_SET.id);
+  return stats;
+}
+
+/** Reports failed writes without interrupting play. */
+function reportSaveFailure(text: string): void {
+  for (const id of ['title-save-status', 'run-save-status']) {
+    const status = getElement(id);
+    status.textContent = text;
+    status.hidden = false;
+  }
+}
+
+/** Updates per-mode resume actions with the saved entrance floor. */
+function refreshResumeButtons(): void {
+  for (const mode of ['sprint', 'endless'] as const) {
+    const saved = debugToggle.checked ? null : storage.loadCheckpoint(mode);
+    const button = resumeButtons[mode];
+    button.hidden = !saved;
+    if (saved) button.textContent = `Resume ${modeNames[mode]} · Floor ${saved.floorNumber}`;
+  }
+  const hide = resumeButtons.sprint.hidden && resumeButtons.endless.hidden;
+  getElement('resume-buttons').hidden = hide;
+  getElement('resume-help').hidden = hide;
+}
+
+/** Returns to the title, leaving any saved checkpoint available for resume. */
+function showTitle(): void {
+  run = null;
+  refreshResumeButtons();
+  showScreen(titleScreen);
+  sprintButton.focus();
+}
+
+/** Starts fresh after asking before an existing checkpoint would be replaced. */
 function startRun(mode: RunMode): void {
-  run = new Run({ mode, debug: debugToggle.checked });
+  if (!debugToggle.checked && storage.loadCheckpoint(mode)
+    && !window.confirm(`Starting a new ${modeNames[mode]} replaces the saved one. Start a new run?`)) return;
+  openRun(mode);
+}
+
+/** Opens the chosen checkpoint if it is still available. */
+function resumeRun(mode: RunMode): void {
+  const saved = debugToggle.checked ? null : storage.loadCheckpoint(mode);
+  if (saved) openRun(mode, saved);
+  else refreshResumeButtons();
+}
+
+/** Wires persistence only for normal runs, including their review sessions. */
+function openRun(mode: RunMode, checkpoint?: RunCheckpoint): void {
+  const debug = debugToggle.checked;
+  hasCheckpoint = checkpoint !== undefined;
+  run = debug ? new Run({ mode, debug }) : new Run({
+    mode, checkpoint, stats: learningStats(),
+    onProgress: (progress) => {
+      if (!storage.saveStats(SAMPLE_SET.id, progress)) reportSaveFailure('Learning progress could not be saved in this browser.');
+    },
+    onCheckpoint: (mode, saved) => {
+      const written = storage.saveCheckpoint(mode, saved);
+      hasCheckpoint = saved !== null && written;
+      if (!written) reportSaveFailure(saved ? 'This floor could not be saved.' : 'The saved run could not be removed.');
+    },
+  });
   nextFightQuestion.hidden = true;
   overlay.hidden = true;
-  message.textContent = 'Defeat the red enemies, then take the green exit.';
+  message.textContent = checkpoint
+    ? `Resumed at the entrance to floor ${checkpoint.floorNumber}.`
+    : 'Defeat the red enemies, then take the green exit.';
   showScreen(dungeonScreen);
   refresh(run);
 }
@@ -184,6 +271,7 @@ function refresh(active: Run): void {
   const total = active.totalFloors === null ? '' : ` / ${active.totalFloors}`;
   getElement('hud-floor').textContent = `Floor ${active.floorNumber}${total}${boss}`;
   getElement('hud-streak').textContent = `Streak ${player.streak}${player.shieldActive ? ' (shield)' : ''}`;
+  pauseButton.hidden = active.debug || !hasCheckpoint;
   refreshDebugControls(active);
   refreshPowerups(active);
   view.render(active.floor);
@@ -313,6 +401,22 @@ document.addEventListener('keydown', (event) => {
 
 sprintButton.addEventListener('click', () => startRun('sprint'));
 endlessButton.addEventListener('click', () => startRun('endless'));
+resumeButtons.sprint.addEventListener('click', () => resumeRun('sprint'));
+resumeButtons.endless.addEventListener('click', () => resumeRun('endless'));
+debugToggle.addEventListener('change', refreshResumeButtons);
+getElement('open-stats').addEventListener('click', () => {
+  renderStats(getElement('statistics'), SAMPLE_SET, learningStats());
+  showScreen(statsScreen);
+  getElement('leave-stats').focus();
+});
+getElement('leave-stats').addEventListener('click', showTitle);
+pauseButton.addEventListener('click', () => {
+  if (!run || run.debug || !hasCheckpoint || run.status !== 'playing') return;
+  if (!window.confirm('Pause this run? You’ll resume from the entrance to this floor.')) return;
+  closeQuestion();
+  run.session.cancel();
+  showTitle();
+});
 floorUp.addEventListener('click', () => debugMoveFloor(-1));
 floorDown.addEventListener('click', () => debugMoveFloor(1));
 getElement('simulate-correct').addEventListener('click', () => simulateAnswer(true));
@@ -342,12 +446,8 @@ endButton.addEventListener('click', () => {
   message.textContent = '';
   showSummary(run);
 });
-backButton.addEventListener('click', () => {
-  run = null;
-  showScreen(titleScreen);
-  sprintButton.focus();
-});
+backButton.addEventListener('click', showTitle);
 
 document.getElementById('app')?.style.setProperty('--min-tap', `${MIN_TAP_TARGET_PX}px`);
 getElement('set-name').textContent = `Question set: ${SAMPLE_SET.name}`;
-sprintButton.focus();
+showTitle();

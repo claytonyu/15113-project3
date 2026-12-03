@@ -15,7 +15,16 @@
         <button type="button" id="start-sprint">Start study sprint</button>
         <button type="button" id="start-endless">Start endless run</button>
       </div>
+      <div class="mode-buttons resume-buttons" id="resume-buttons" hidden>
+        <button type="button" id="resume-sprint" hidden></button>
+        <button type="button" id="resume-endless" hidden></button>
+      </div>
+      <p id="resume-help" hidden>Resume starts at the entrance of the last saved floor.</p>
       <label class="debug-toggle"><input type="checkbox" id="debug-mode" autocomplete="off"> Debug mode</label>
+      <div class="mode-buttons">
+        <button type="button" id="open-stats">Learning stats</button>
+      </div>
+      <p id="title-save-status" role="status" hidden></p>
     </section>
 
     <section id="dungeon-screen" class="screen" hidden>
@@ -35,9 +44,11 @@
           <button type="button" id="simulate-wrong">Simulate wrong</button>
         </div>
         <button type="button" id="next-fight-question" hidden>Next question</button>
+        <button type="button" id="pause-run" hidden>Pause run</button>
         <button type="button" id="end-run">End run</button>
       </header>
       <p id="message" role="status" aria-live="polite"></p>
+      <p id="run-save-status" role="status" hidden></p>
       <div id="map-area">
         <div id="map"></div>
         <div id="question-overlay" hidden></div>
@@ -63,6 +74,11 @@
         <button type="button" id="review-simulate-wrong">Simulate wrong</button>
       </div>
       <button type="button" id="leave-review">Back to summary</button>
+    </section>
+    <section id="stats-screen" class="screen menu" hidden>
+      <h1>Learning stats</h1>
+      <div id="statistics"></div>
+      <button type="button" id="leave-stats">Back to title</button>
     </section>
   </main>
   <script type="module" src="/src/main.ts"></script>

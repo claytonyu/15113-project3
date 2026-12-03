@@ -16,8 +16,10 @@ I'm making a spaced-repetition game to help students study. It should be a 2D ti
 - Code layout: rules from `specs/LEARNING.md` go in `src/learning/`, rules from `specs/GAMEPLAY.md` go in `src/gameplay/`, helpers both use go in `src/shared/`, and display code goes in `src/ui/`.
 - No backend for now, but this may be added only for a database & using in-game generative AI API calls later in development.
 - This game should support BOTH desktop and mobile browsers.
-- Storage: localStorage, for now.
-- In both modes, game-related run state is saved at every floor transition; progress within a floor is not restored. Learning statistics are saved whenever they change, including during a floor. Saving is implemented in step 7.
+- Storage: versioned localStorage entries. Keep one resumable run per mode.
+- Save a checkpoint when a run starts and at each floor transition. Resume at that floor's entrance with the exact saved layout and run state from entry. Movement, combat, and other changes on that floor reset. A run's review list restores the misses through its checkpoint.
+- Pausing preserves the checkpoint. Ending a run, losing, or winning removes the checkpoint for that mode. Confirm before replacing a saved run with a new one. Debug runs use separate session state.
+- Save learning statistics after each confirmed dungeon or post-loss review answer, including during a floor.
 
 ## Spec Files
 This spec is split by purpose. Read this file first, then only the files and sections your task needs (the Checklist below lists them per step).

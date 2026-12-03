@@ -19,7 +19,7 @@ import {
 import { ENEMY_LEGEND } from '../data/floors.ts';
 import { SAMPLE_SET } from '../data/sampleSet.ts';
 import { parseFloor, type Chest, type Direction, type Door, type Floor, type FloorDefinition, type FloorEnemy } from '../model/floor.ts';
-import { Powerup } from '../model/gameObjects.ts';
+import { Armor, Powerup, Weapon } from '../model/gameObjects.ts';
 import type { Question } from '../model/question.ts';
 import { resolveAnswer, type CombatResult } from './combat.ts';
 import { generateFloor } from './floorGeneration.ts';
@@ -27,8 +27,9 @@ import { collectChest, defeatEnemy, movePlayer, unlockDoor, type MoveResult } fr
 import { Player } from './player.ts';
 import { QuizSession } from '../learning/quizSession.ts';
 import { ReviewRun } from '../learning/reviewRun.ts';
-import { mostMissedQuestions } from '../learning/stats.ts';
+import { mostMissedQuestions, type SetStats } from '../learning/stats.ts';
 import type { Rng } from '../shared/random.ts';
+import type { RunCheckpoint } from './runCheckpoint.ts';
 
 export type RunMode = 'sprint' | 'endless';
 export type RunStatus = 'playing' | 'won' | 'lost' | 'ended';
@@ -71,6 +72,11 @@ export interface RunOptions {
   now?: () => number;
   /** Optional explicit layout sequence for a finite sprint. */
   floors?: readonly FloorDefinition[];
+  checkpoint?: RunCheckpoint;
+  stats?: SetStats;
+  onProgress?: (stats: SetStats) => void;
+  /** Publishes a floor-entry snapshot, or null when the run ends. */
+  onCheckpoint?: (mode: RunMode, checkpoint: RunCheckpoint | null) => void;
 }
 
 /** The live floor plus the interaction to resume if the player returns. */
@@ -99,23 +105,41 @@ export class Run {
   private currentFloorNumber = 1;
   private readonly rng: Rng;
   private readonly now?: () => number;
+  private readonly onProgress?: (stats: SetStats) => void;
+  private readonly onCheckpoint?: RunOptions['onCheckpoint'];
   private readonly floorOverrides?: readonly FloorDefinition[];
   private readonly debugFloors: Map<number, DebugFloorVisit> | null;
   private review: ReviewRun | null = null;
 
   constructor(options: RunOptions = {}) {
-    this.mode = options.mode ?? 'sprint';
     this.debug = options.debug ?? false;
+    const checkpoint = this.debug ? undefined : options.checkpoint;
+    this.mode = checkpoint?.mode ?? options.mode ?? 'sprint';
     this.debugFloors = this.debug ? new Map() : null;
     if (options.floors && (this.mode === 'endless' || options.floors.length === 0)) {
       throw new Error('An explicit floor sequence must be a non-empty sprint.');
     }
     this.floorOverrides = options.floors?.slice();
-    this.totalFloors = this.mode === 'endless' ? null : (this.floorOverrides?.length ?? SPRINT_FLOORS);
+    this.totalFloors = this.mode === 'endless' ? null : (checkpoint?.totalFloors ?? this.floorOverrides?.length ?? SPRINT_FLOORS);
     this.rng = options.rng ?? Math.random;
     this.now = options.now;
-    this.session = new QuizSession(SAMPLE_SET, { rng: this.rng, now: options.now });
-    this.floor = this.loadFloor(1);
+    this.onProgress = this.debug ? undefined : options.onProgress;
+    this.onCheckpoint = this.debug ? undefined : options.onCheckpoint;
+    this.session = new QuizSession(SAMPLE_SET, {
+      rng: this.rng,
+      now: this.now,
+      stats: this.debug ? undefined : options.stats,
+      onProgress: this.onProgress,
+    });
+    this.currentFloorNumber = checkpoint?.floorNumber ?? 1;
+    if (checkpoint) {
+      this.restoreEntryState(checkpoint);
+      this.floor = parseFloor(checkpoint.definition, ENEMY_LEGEND, {
+        includeReviewEnemies: checkpoint.includeReviewEnemies,
+      });
+    } else {
+      this.floor = this.loadFloor(this.floorNumber);
+    }
   }
 
   /** Starts at 1 and feeds depth damage. Stays on the last floor once the run is won. */
@@ -176,7 +200,7 @@ export class Run {
   /** Starts or resumes the optional review of cards missed in this run. */
   startReview(): ReviewRun | null {
     if (!this.canReview) return null;
-    this.review ??= new ReviewRun(this.session, { rng: this.rng, now: this.now });
+    this.review ??= new ReviewRun(this.session, { rng: this.rng, now: this.now, onProgress: this.onProgress });
     return this.review;
   }
 
@@ -186,6 +210,7 @@ export class Run {
     this.status = 'ended';
     this.pending = null;
     this.session.cancel();
+    this.onCheckpoint?.(this.mode, null);
   }
 
   /**
@@ -272,6 +297,7 @@ export class Run {
     } else if (combat.playerDefeated) {
       this.pending = null;
       this.status = 'lost';
+      this.onCheckpoint?.(this.mode, null);
     }
     return { kind: 'fight', target, combat, healed, rewards };
   }
@@ -295,6 +321,7 @@ export class Run {
     }
     if (this.floorNumber === this.totalFloors) {
       this.status = 'won';
+      this.onCheckpoint?.(this.mode, null);
     } else {
       this.enterFloor(this.floorNumber + 1);
     }
@@ -305,9 +332,9 @@ export class Run {
   private enterFloor(floorNumber: number): void {
     const previous = this.debugFloors?.get(this.floorNumber);
     if (previous) previous.pending = this.pending;
+    this.currentFloorNumber = floorNumber;
     this.floor = this.loadFloor(floorNumber);
     this.pending = this.debugFloors?.get(floorNumber)?.pending ?? null;
-    this.currentFloorNumber = floorNumber;
   }
 
   /** Generates only the floor the player is about to enter. */
@@ -322,6 +349,47 @@ export class Run {
       ?? generateFloor(floorNumber, isBossFloor, this.rng, includeReviewEnemies);
     const floor = parseFloor(definition, ENEMY_LEGEND, { includeReviewEnemies });
     this.debugFloors?.set(floorNumber, { floor, pending: null, cleared: false });
+    this.onCheckpoint?.(this.mode, this.captureEntryState(definition, includeReviewEnemies));
     return floor;
+  }
+
+  /** Captures player values apart from live floor instances and later mutations. */
+  private captureEntryState(definition: FloorDefinition, includeReviewEnemies: boolean): RunCheckpoint {
+    const { hp, maxHp, xp, streak, weapon, armor, inventory, doubleDownArmed } = this.player;
+    return {
+      mode: this.mode,
+      floorNumber: this.floorNumber,
+      totalFloors: this.totalFloors,
+      definition: { id: definition.id, map: [...definition.map] },
+      includeReviewEnemies,
+      floorsCleared: this.floorsCleared,
+      questionsAnswered: this.questionsAnswered,
+      correctCount: this.correctCount,
+      missedQuestionIds: [...this.session.missedQuestionIds],
+      player: {
+        hp, maxHp, xp, streak, doubleDownArmed,
+        equipment: { weapon: { ...weapon }, armor: { ...armor } },
+        inventory: inventory.map((item) => ({ ...item })),
+      },
+    };
+  }
+
+  /** Restores the run and player as they were on entering the saved floor. */
+  private restoreEntryState(checkpoint: RunCheckpoint): void {
+    this.floorsCleared = checkpoint.floorsCleared;
+    this.questionsAnswered = checkpoint.questionsAnswered;
+    this.correctCount = checkpoint.correctCount;
+    this.session.answeredCount = this.questionsAnswered;
+    this.session.correctCount = this.correctCount;
+    for (const id of checkpoint.missedQuestionIds) this.session.missedQuestionIds.add(id);
+    const { hp, maxHp, xp, streak, doubleDownArmed, equipment, inventory } = checkpoint.player;
+    this.player.hp = hp;
+    this.player.maxHp = maxHp;
+    this.player.xp = xp;
+    this.player.streak = streak;
+    this.player.doubleDownArmed = doubleDownArmed;
+    this.player.weapon = new Weapon(equipment.weapon);
+    this.player.armor = new Armor(equipment.armor);
+    this.player.inventory = inventory.map((item) => new Powerup(item));
   }
 }

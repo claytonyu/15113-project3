@@ -8,7 +8,6 @@ Open items as of step 6. "Proposed" items are starting choices pending playtesti
 - **Loot balance:** playtest equal odds for potions and double-down and the placement of chests behind optional doors.
 - **Review pacing:** playtest one review enemy per newly generated floor after the player has missed a card. Step 7 will make that history available across runs.
 - **Dying should cost something:** undecided (Later Additions).
-- **Reload behavior (step 7):** decide how to preserve the generated layout at a floor checkpoint so reloading cannot reroll the floor.
 - **Double-down `Q` key:** kept as a desktop shortcut next to the button. Not confirmed.
 - **UI and Game Feel:** feedback animations and sound are still blank in the spec.
 - **Sample set:** placeholder world capitals. The real content is undecided.

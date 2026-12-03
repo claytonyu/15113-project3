@@ -60,6 +60,7 @@ A question set has an `id`, a `name`, and a list of `questions`. The bundled sam
 - Keep track of the number of times each question was shown, if the answer was correct or not, and response times.
 - Also track the order of encounters shown to the user.
 - Statistics include each question's progress, so progress carries over between runs. Store it as compactly as possible: one localStorage entry with a version number in its key, holding per question set:
+  - Save when an answer is confirmed in a normal dungeon or post-loss review. Both modes share these statistics. Debug runs use separate in-memory statistics.
   - Progress per question ID: `[shown, wrong, streak, lastSeen]`. `lastSeen` is the encounter number when the question was last asked. The format is not stored: a question is typed when `streak` is at least `CORRECT_TO_TYPED`.
     - Proposed: encounters are numbered from 1 and counted when the answer is confirmed, so `lastSeen` 0 means never asked.
   - Answer log: `[questionId, correct, responseMs]` per encounter, keeping only the last `ANSWER_LOG_MAX` entries, plus a running encounter count.
@@ -67,7 +68,7 @@ A question set has an `id`, a `name`, and a list of `questions`. The bundled sam
   - Show a running graph, over the past 50 cards (`STATS_GRAPH_WINDOW`), of the accuracy per card.
     - X axis: the ith encounter, with the rightmost point being the most recent encounter.
     - Y axis: each point is wrong or right. The graph also supports in-between values (half-grades), though the game itself only produces binary grades for now.
-    - A line shows the running average.
+    - A line shows the running average from the first encounter in the visible window.
   - Show the most missed cards: the questions answered wrong the most times.
     - One function in the learning logic picks the most missed questions. The statistics screen and review enemies (see `GAMEPLAY.md` > Level Layout) both use it.
     - Cards with equal miss counts are ranked by their share of wrong answers, then by set order.
